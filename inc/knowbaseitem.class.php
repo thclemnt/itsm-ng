@@ -1052,68 +1052,58 @@ class KnowbaseItem extends CommonDBVisible implements ExtraVisibilityCriteria
             $knowbaseitemcategories_id
         );
 
-        $tmp = "<a href='" . $this->getSearchURL() .
-               "?knowbaseitemcategories_id=$knowbaseitemcategories_id&forcetab=Knowbase$2'>" .
-               htmlspecialchars((string) $fullcategoryname, ENT_QUOTES, "UTF-8", false) . "</a>";
-        $out .= "<article class='kb-article'>";
-        $out .= "<nav class='mb-3 text-muted'>" . sprintf(__('%1$s: %2$s'), __('Category'), $tmp);
-        $out .= "</nav>";
+        $title = KnowbaseItemTranslation::canBeTranslated($this)
+            ? KnowbaseItemTranslation::getTranslatedValue($this, 'name')
+            : (string) $this->fields['name'];
 
-        $out .= "<header class='mb-4'><p class='text-muted mb-1'>" . __('Subject') . "</p><h1 class='h3'>";
-        if (KnowbaseItemTranslation::canBeTranslated($this)) {
-            $out .= htmlspecialchars(KnowbaseItemTranslation::getTranslatedValue($this, 'name'), ENT_QUOTES, 'UTF-8', false);
-        } else {
-            $out .= htmlspecialchars((string) $this->fields['name'], ENT_QUOTES, 'UTF-8', false);
+        $out .= "<article class='kb-article'>";
+        $out .= "<div class='kb-article-head'>";
+
+        if ($knowbaseitemcategories_id > 0) {
+            $out .= "<div class='kb-article-category' title='" . htmlspecialchars(__('Category'), ENT_QUOTES, 'UTF-8') . "'>";
+            $out .= "<i class='far fa-folder-open' aria-hidden='true'></i>";
+            $out .= "<span class='visually-hidden'>" . __('Category') . "</span>";
+            $out .= "<a href='" . $this->getSearchURL() .
+                    "?knowbaseitemcategories_id=$knowbaseitemcategories_id&forcetab=Knowbase$2'>" .
+                    htmlspecialchars((string) $fullcategoryname, ENT_QUOTES, "UTF-8", false) . "</a>";
+            $out .= "</div>";
         }
 
-        $out .= "</h1></header>";
-        $out .= "<section><h2 class='h5'>" . __('Content') . "</h2>\n";
+        $out .= "<h1 class='kb-article-title'>" . htmlspecialchars($title, ENT_QUOTES, 'UTF-8', false) . "</h1>";
 
-        $out .= "<div id='kbanswer' class='rich_text_container'>";
-        $out .= $this->getAnswer();
-        $out .= "</div>";
-        $out .= "</section>";
-
-        $out .= "<footer class='border-top pt-3 mt-4 d-flex flex-wrap justify-content-between gap-3'><div>";
+        // One line of metadata: writer, last update, views, FAQ / publication state
+        $meta = [];
         if ($this->fields["users_id"]) {
             // Integer because true may be 2 and getUserName return array
-            if ($linkusers_id) {
-                $linkusers_id = 1;
-            } else {
-                $linkusers_id = 0;
-            }
-
-            $out .= sprintf(__('%1$s: %2$s'), __('Writer'), getUserName(
-                $this->fields["users_id"],
-                $linkusers_id
-            ));
-            $out .= "<br>";
-        }
-
-        if ($this->fields["date"]) {
-            //TRANS: %s is the datetime of update
-            $out .= sprintf(__('Created on %s'), Html::convDateTime($this->fields["date"]));
-            $out .= "<br>";
+            $meta[] = "<span title='" . htmlspecialchars(__('Writer'), ENT_QUOTES, 'UTF-8') . "'><i class='far fa-user' aria-hidden='true'></i>"
+                . "<span class='visually-hidden'>" . __('Writer') . " </span>"
+                . getUserName($this->fields["users_id"], $linkusers_id ? 1 : 0) . "</span>";
         }
         if ($this->fields["date_mod"]) {
             //TRANS: %s is the datetime of update
-            $out .= sprintf(__('Last update on %s'), Html::convDateTime($this->fields["date_mod"]));
+            $meta[] = "<span><i class='far fa-clock' aria-hidden='true'></i>"
+                . sprintf(__('Last update on %s'), Html::convDateTime($this->fields["date_mod"])) . "</span>";
         }
-
-        $out .= "</div>";
-        $out .= "<div>";
-        if ($this->countVisibilities() == 0) {
-            $out .= "<span class='red'>" . __('Unpublished') . "</span><br>";
-        }
-
-        $out .= sprintf(_n('%d view', '%d views', $this->fields["view"]), $this->fields["view"]);
-        $out .= "<br>";
+        $meta[] = "<span><i class='far fa-eye' aria-hidden='true'></i>"
+            . sprintf(_n('%d view', '%d views', $this->fields["view"]), $this->fields["view"]) . "</span>";
         if ($this->fields["is_faq"]) {
-            $out .= __('This item is part of the FAQ');
-        } else {
-            $out .= __('This item is not part of the FAQ');
+            $meta[] = "<span title='" . htmlspecialchars(__('This item is part of the FAQ'), ENT_QUOTES, 'UTF-8') . "'>"
+                . "<i class='far fa-question-circle' aria-hidden='true'></i>" . __('FAQ') . "</span>";
         }
-        $out .= "</div></footer>";
+        if ($this->countVisibilities() == 0) {
+            $meta[] = "<span class='kb-article-unpublished'><i class='far fa-eye-slash' aria-hidden='true'></i>" . __('Unpublished') . "</span>";
+        }
+        $out .= "<div class='kb-article-meta'>" . implode('', $meta) . "</div>";
+        $out .= "</div>";
+
+        $out .= "<div id='kbanswer' class='rich_text_container kb-article-body'>";
+        $out .= $this->getAnswer();
+        $out .= "</div>";
+
+        if ($this->fields["date"]) {
+            //TRANS: %s is the datetime of creation
+            $out .= "<div class='kb-article-foot'>" . sprintf(__('Created on %s'), Html::convDateTime($this->fields["date"])) . "</div>";
+        }
         $out .= "</article>";
 
         if ($options['display']) {
@@ -1154,18 +1144,18 @@ class KnowbaseItem extends CommonDBVisible implements ExtraVisibilityCriteria
             }
         }
 
-        $inputs = [
-            __('Search') => ['type' => 'search', 'name' => 'contains', 'value' => stripslashes((string) $params['contains'])],
-        ];
+        echo "<div class='kb-hero'>";
+        echo "<h2>" . self::getTypeName(1) . "</h2>";
+        echo "<form class='kb-search' method='get' role='search' action='" . $this->getSearchURL() . "'>";
+        echo "<input type='search' name='contains' aria-label=\"" . __s('Search') . "\" value=\""
+            . Html::cleanInputText(stripslashes((string) $params['contains'])) . "\">";
         if (isset($options['item_itemtype'], $options['item_items_id'])) {
-            $inputs[] = ['type' => 'hidden', 'name' => 'item_itemtype', 'value' => $options['item_itemtype']];
-            $inputs[] = ['type' => 'hidden', 'name' => 'item_items_id', 'value' => $options['item_items_id']];
+            echo Html::hidden('item_itemtype', ['value' => $options['item_itemtype']]);
+            echo Html::hidden('item_items_id', ['value' => $options['item_items_id']]);
         }
-        renderTwigForm([
-            'method' => 'get', 'action' => $this->getSearchURL(),
-            'buttons' => [['type' => 'submit', 'value' => _x('button', 'Search'), 'class' => 'btn btn-primary']],
-            'content' => [__('Search') => ['visible' => true, 'inputs' => $inputs]],
-        ]);
+        echo "<button type='submit' class='btn btn-primary'>" . _sx('button', 'Search') . "</button>";
+        echo "</form>";
+        echo "</div>";
     }
 
 
@@ -2020,21 +2010,23 @@ class KnowbaseItem extends CommonDBVisible implements ExtraVisibilityCriteria
 
         $iterator = $DB->request($criteria);
 
-        $values = [];
+        echo "<div class='kb-list' id='kbRecentPopular_$type'>";
+        echo "<h3>$title</h3>";
         foreach ($iterator as $data) {
             $name = !empty($data['transname']) ? $data['transname'] : $data['name'];
-            $icon = $data['is_faq'] ? '<i class="fa fa-fw fa-question-circle faq" title="' . __s('This item is part of the FAQ') . '"></i>' : '';
-            $values[] = [$icon . Html::link(Html::resume_text($name, 80), self::getFormURLWithID($data['id']), [
-                'class' => $data['is_faq'] ? 'faq' : 'knowbase',
-                'title' => $data['is_faq'] ? __s('This item is part of the FAQ') : '',
-            ])];
+            echo "<a href='" . self::getFormURLWithID($data['id']) . "' class='" . ($data['is_faq'] ? 'faq' : 'knowbase') . "'"
+                . ($data['is_faq'] ? " title=\"" . __s('This item is part of the FAQ') . "\"" : '') . ">";
+            echo "<i class='far fa-file-alt' aria-hidden='true'></i>";
+            echo "<span>" . Html::resume_text($name, 80) . "</span>";
+            if ($data['is_faq']) {
+                echo "<i class='far fa-question-circle faq-tag' aria-hidden='true'></i>";
+            }
+            echo "</a>";
         }
-        renderTwigTemplate('table.twig', [
-            'id' => 'kbRecentPopular_' . $type, 'state_key' => 'kbRecentPopular_' . $type,
-            'fields' => [$title], 'values' => $values,
-            'minimal' => true, 'show_export' => false,
-            'pageSize' => (int) ($_SESSION['glpilist_limit'] ?? 15),
-        ]);
+        if (count($iterator) === 0) {
+            echo "<p class='kb-empty'>" . __('No item found') . "</p>";
+        }
+        echo "</div>";
     }
 
 

@@ -128,13 +128,11 @@ class Knowbase extends CommonGLPI
         $ki->searchForm($_GET);
 
         if (!isset($_GET['contains']) || empty($_GET['contains'])) {
-            echo "<div class='row g-4'><div class='col-12 col-xl-4'>";
+            echo "<div class='kb-lists'>";
             KnowbaseItem::showRecentPopular("recent");
-            echo "</div><div class='col-12 col-xl-4'>";
             KnowbaseItem::showRecentPopular("lastupdate");
-            echo "</div><div class='col-12 col-xl-4'>";
             KnowbaseItem::showRecentPopular("popular");
-            echo "</div></div>";
+            echo "</div>";
         } else {
             KnowbaseItem::showList($_GET, 'search');
         }
