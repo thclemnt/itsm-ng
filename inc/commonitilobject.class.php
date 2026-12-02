@@ -8459,6 +8459,10 @@ abstract class CommonITILObject extends CommonDBTM
         Plugin::doHook('timeline_actions', ['item' => $this, 'rand' => $rand]);
 
         echo "</ul>"; // timeline_choices
+        // keep the open "add" form visible in the choice bar
+        echo Html::scriptBlock("$('.timeline_choices').on('click', 'li:not(.shortcutpop)', function() {
+            $(this).addClass('active').siblings().removeClass('active');
+        });");
         echo "<div class='clear'>&nbsp;</div>";
         //total_actiontime stat
         if (Session::getCurrentInterface() != 'helpdesk') {

@@ -1043,37 +1043,6 @@ class CommonGLPI
                 }
             }
             $cleantarget = Html::cleanParametersURL($target);
-            echo "<div class='navigationheader'>";
-
-            if ($first >= 0) {
-                echo "<a href='$cleantarget?id=$first$extraparamhtml'
-                     class='navicon left' aria-label=\"" . __s('First') . "\">
-                     <i class='fas fa-angle-double-left pointer' title=\"" . __s('First') . "\"></i>
-                  </a>";
-            }
-
-            if ($prev >= 0) {
-                echo "<a href='$cleantarget?id=$prev$extraparamhtml'
-                     id='previouspage'
-                     class='navicon left' aria-label=\"" . __s('Previous') . "\">
-                     <i class='fas fa-angle-left pointer' title=\"" . __s('Previous') . "\"></i>
-                  </a>";
-                $js = '$("body").keydown(function(e) {
-                       var editable_selector = "input, textarea, select, [contenteditable]:not([contenteditable=false]), [role=textbox]";
-                       if ($(e.target).closest(editable_selector).length === 0 && e.keyCode == 37 && e.ctrlKey) {
-                          window.location = $("#previouspage").attr("href");
-                       }
-                  });';
-                echo Html::scriptBlock($js);
-            }
-
-            if (!$glpilisttitle) {
-                $glpilisttitle = __s('List');
-            }
-            echo "<a href='$glpilisturl' title=\"$glpilisttitle\"
-                  class='navicon left' aria-label='Liste'>
-                  <i class='far fa-list-alt pointer' aria-hidden='true'></i>
-               </a>";
 
             $name = '';
             if (isset($this->fields['id']) && ($this instanceof CommonDBTM)) {
@@ -1082,27 +1051,32 @@ class CommonGLPI
                     $name = sprintf(__('%1$s - ID %2$d'), $name, $this->fields['id']);
                 }
             }
+            $entname = '';
             if (
                 isset($this->fields["entities_id"])
                   && Session::isMultiEntitiesMode()
                   && $this->isEntityAssign()
             ) {
-                $entname = Dropdown::getDropdownName("glpi_entities", $this->fields["entities_id"]);
+                $entname = str_replace([' > ', ' &gt; ', ' &#62; '], ' › ', Dropdown::getDropdownName("glpi_entities", $this->fields["entities_id"]));
                 if ($this->isRecursive()) {
                     $entname = sprintf(__('%1$s + %2$s'), $entname, __('Child entities'));
                 }
-                $name = sprintf(__('%1$s (%2$s)'), $name, $entname);
             }
-            echo "<span class='center nav_title'>&nbsp;";
-            if (!self::isLayoutWithMain() || self::isLayoutExcludedPage()) {
-                if ($this instanceof CommonITILObject) {
-                    echo "<span class='status'>";
-                    echo $this->getStatusIcon($this->fields['status']);
-                    echo "</span>";
-                }
-                echo $name;
+
+            echo "<div class='navigationheader'>";
+            echo "<div class='nav_heading'>";
+            echo "<h1 class='nav_title'>";
+            if ($this instanceof CommonITILObject) {
+                echo "<span class='status'>" . $this->getStatusIcon($this->fields['status']) . "</span>";
             }
-            echo "</span>";
+            echo $name;
+            echo "</h1>";
+            if ($entname !== '') {
+                echo "<div class='nav_meta'><i class='fas fa-sitemap' aria-hidden='true'></i>$entname</div>";
+            }
+            echo "</div>"; // .nav_heading
+
+            echo "<div class='nav_actions'>";
 
             $ma = new MassiveAction(
                 [
@@ -1124,21 +1098,19 @@ class CommonGLPI
             }
 
             if (count($actions)) {
-                $rand          = mt_rand();
+                $rand = mt_rand();
 
-                if (count($actions)) {
-                    echo "<div class='dropdown'>";
-                    echo "<button type='button' class='btn btn-sm btn-secondary dropdown-toggle' data-bs-toggle='dropdown' aria-label='Actions'>
-                        " . __("Actions") . "
-                     </button>";
+                echo "<div class='dropdown'>";
+                echo "<button type='button' class='btn btn-sm btn-secondary dropdown-toggle' data-bs-toggle='dropdown' aria-label='Actions'>
+                    " . __("Actions") . "
+                 </button>";
 
-                    echo "<ul class='dropdown-menu dropdown-menu-end' aria-labelledby='btnGroupDrop1'>";
-                    foreach ($actions as $key => $action) {
-                        echo "<li><a class='dropdown-item' data-action='$key' href='#'>$action</a></li>";
-                    }
-                    echo "</ul>";
-                    echo "</div>";
+                echo "<ul class='dropdown-menu dropdown-menu-end' aria-labelledby='btnGroupDrop1'>";
+                foreach ($actions as $key => $action) {
+                    echo "<li><a class='dropdown-item' data-action='$key' href='#'>$action</a></li>";
                 }
+                echo "</ul>";
+                echo "</div>";
 
                 Html::openMassiveActionsForm();
                 echo "<div id='dialog_container_$rand'></div>";
@@ -1153,23 +1125,7 @@ class CommonGLPI
             (function($) {
                var ma = $encoded_input;
 
-               $(document).on('click', '.moreactions', function() {
-                  $('.moreactions + .dropdown-menu').toggle();
-               });
-
-               $(document).on('click', function(event) {
-                  var target = $(event.target);
-                  var parent = target.parent();
-
-                  if(!target.hasClass('moreactions')
-                     && !parent.hasClass('moreactions')) {
-                     $('.moreactions + .dropdown-menu').hide();
-                  }
-               });
-
                $(document).on('click', '.navigationheader [data-action]', function() {
-                  $('.moreactions + .dropdown-menu').hide();
-
                   var current_action = $(this).data('action');
 
                   $('<div></div>').dialog({
@@ -1191,31 +1147,42 @@ class CommonGLPI
             JS);
             }
 
+            // position in the last search results
             if ($current !== false) {
-                echo "<span class='right navicon'>" . ($current + 1) . "/" . count($glpilistitems) . "</span>";
+                echo "<div class='nav_pager'>";
+                if ($first >= 0) {
+                    echo "<a href='$cleantarget?id=$first$extraparamhtml' class='navicon' title=\"" . __s('First') . "\" aria-label=\"" . __s('First') . "\">"
+                       . "<i class='fas fa-angle-double-left' aria-hidden='true'></i></a>";
+                }
+                if ($prev >= 0) {
+                    echo "<a href='$cleantarget?id=$prev$extraparamhtml' id='previouspage' class='navicon' title=\"" . __s('Previous') . "\" aria-label=\"" . __s('Previous') . "\">"
+                       . "<i class='fas fa-angle-left' aria-hidden='true'></i></a>";
+                }
+                echo "<span class='nav_position'>" . ($current + 1) . "/" . count($glpilistitems) . "</span>";
+                if ($next >= 0) {
+                    echo "<a href='$cleantarget?id=$next$extraparamhtml' id='nextpage' class='navicon' title=\"" . __s('Next') . "\" aria-label=\"" . __s('Next') . "\">"
+                       . "<i class='fas fa-angle-right' aria-hidden='true'></i></a>";
+                }
+                if ($last >= 0) {
+                    echo "<a href='$cleantarget?id=$last$extraparamhtml' class='navicon' title=\"" . __s('Last') . "\" aria-label=\"" . __s('Last') . "\">"
+                       . "<i class='fas fa-angle-double-right' aria-hidden='true'></i></a>";
+                }
+                echo "</div>"; // .nav_pager
+
+                // Ctrl + left / right arrows move through the list
+                echo Html::scriptBlock('$("body").keydown(function(e) {
+                    var editable_selector = "input, textarea, select, [contenteditable]:not([contenteditable=false]), [role=textbox]";
+                    if (!e.ctrlKey || $(e.target).closest(editable_selector).length !== 0) {
+                        return;
+                    }
+                    var link = e.keyCode == 37 ? $("#previouspage") : (e.keyCode == 39 ? $("#nextpage") : $());
+                    if (link.length) {
+                        window.location = link.attr("href");
+                    }
+                });');
             }
 
-            if ($next >= 0) {
-                echo "<a href='$cleantarget?id=$next$extraparamhtml'
-                     id='nextpage'
-                     class='navicon right' aria-label=\"" . __s('Next') . "\">" .
-                   "<i class='fas fa-angle-right pointer' title=\"" . __s('Next') . "\"></i>
-                    </a>";
-                $js = '$("body").keydown(function(e) {
-                       var editable_selector = "input, textarea, select, [contenteditable]:not([contenteditable=false]), [role=textbox]";
-                       if ($(e.target).closest(editable_selector).length === 0 && e.keyCode == 39 && e.ctrlKey) {
-                          window.location = $("#nextpage").attr("href");
-                       }
-                  });';
-                echo Html::scriptBlock($js);
-            }
-
-            if ($last >= 0) {
-                echo "<a href='$cleantarget?id=$last $extraparamhtml'
-                     class='navicon right' aria-label=\"" . __s('Last') . "\">" .
-                   "<i class='fas fa-angle-double-right pointer' title=\"" . __s('Last') . "\"></i></a>";
-            }
-
+            echo "</div>"; // .nav_actions
             echo "</div>"; // .navigationheader
         }
     }

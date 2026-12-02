@@ -21,19 +21,23 @@
         {% for key, tab in tabs %}
         <li>
             <div class="d-flex bg-light border w-100 m-0 rounded-2 shadow-sm">
+                {# Clicking the row opens the tab in the main view; the small button previews it in the side panel. #}
                 <button
-                    class="btn btn-sm btn-light m-2 me-0 moveToMainButton" aria-hidden="true" tabindex="-1"
-                    title="{{"Move to main view"|trans}}">
-                    <i class="fas fa-share-square fa-rotate-180" aria-hidden="true"></i>
-                    <span class="visually-hidden">{{"Move to main view"|trans}}</span>
+                    class="btn btn-sm btn-light m-2 me-0 moveToMainButton side-preview-button"
+                    type="button"
+                    title="{{"Preview"|trans}}"
+                    aria-expanded="false"
+                    aria-controls="tab-{{key|slug}}">
+                    <i class="fas fa-chevron-down" aria-hidden="true"></i>
+                    <span class="visually-hidden">{{"Preview"|trans}}</span>
                 </button>
                 <button
                     class="btn btn-sm btn-light w-100 d-flex justify-content-between align-items-center collapse-button"
                     type="button"
-                    aria-expanded="false"
+                    title="{{"Move to main view"|trans}}"
                     aria-controls="tab-{{key|slug}}">
                     <div>{{tab['title']|raw}}</div>
-                    <i class="fas fa-plus fa-xs" aria-hidden="true"></i>
+                    <i class="fas fa-chevron-right fa-xs" aria-hidden="true"></i>
                 </button>
             </div>
             <div class="border border-top-0 overflow-auto"
@@ -115,14 +119,12 @@ function openCollapse() {
         return;
     }
     const collapse = $('#' + selectedTab);
-    const button = collapse.prev().find('button.collapse-button');
-    const body = collapse.find('.item-body');
-    const icon = $('button[aria-controls="' + selectedTab + '"] i');
-    icon.removeClass('fa-plus').addClass('fa-minus');
+    const button = collapse.prev().find('button.side-preview-button');
     loadBody(selectedTab).then(() => {
         collapse.show();
     })
     button.attr('aria-expanded', 'true');
+    collapse.closest('li').addClass('side-open');
     updateSession('selected', selectedTab);
 }
 
@@ -131,10 +133,9 @@ function closeCollapse() {
         return;
     }
     const collapse = $('#' + selectedTab);
-    const button = collapse.prev().find('button.collapse-button');
-    const icon = $('button[aria-controls="' + selectedTab + '"] i');
-    icon.removeClass('fa-minus').addClass('fa-plus');
+    const button = collapse.prev().find('button.side-preview-button');
     collapse.hide();
+    collapse.closest('li').removeClass('side-open');
     selectedTab = null;
     button.attr('aria-expanded', 'false');
     updateSession('selected', null);
@@ -143,7 +144,6 @@ function closeCollapse() {
 function toggleCollapse(target) {
     const collapsed =
         (selectedTab === target.attributes['aria-controls'].value);
-    const icon = $(target).find('i');
     const collapse = $('#' + target.attributes['aria-controls'].value);
 
     if (collapsed) {
@@ -663,11 +663,11 @@ function initResizeHandle() {
 }
 
 $("button.collapse-button").on('click', function(e) {
-    toggleCollapse(e.currentTarget);
+    moveBodyToMainView($(e.currentTarget).siblings('button.moveToMainButton'));
 });
 
-$('button.moveToMainButton').on('click', function(e) {
-    moveBodyToMainView($(e.currentTarget));
+$('button.side-preview-button').on('click', function(e) {
+    toggleCollapse(e.currentTarget);
 });
 
 $('#tabs-toggle-button').on('click', function(e) {
