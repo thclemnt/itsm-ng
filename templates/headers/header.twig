@@ -38,17 +38,6 @@
 
 			<div class="d-flex justify-content-start align-items-center">
 				<ul class="list-unstyled d-flex justify-content-around m-0">
-					<li id="language_link" aria-label={{ 'Languages'|trans }} class="p-2">
-						<a href="{{root_doc}}/front/preference.php?forcetab=User$1" title={{'Language'|trans}} aria-label={{ 'Languages'|trans }} >
-							<i class="fas fa-language" aria-label="{{ 'Languages'|trans }}"></i>
-						</a>
-					</li>
-					<li id="menu-options" class="p-2 d-md-flex d-none">
-						<a href="#" title="{{'Navbar'|trans }}" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="{{'Navbar'|trans }}">
-							<i class="far fa-window-maximize"></i>
-						</a>
-						{% include "nav/nav-settings.twig" %}
-					</li>
                     <li id='bookmark_link' class="p-2">
                         <a href='#' id='showSavedSearchesLink' title='{{'Load a saved search'|trans}}' aria-label='{{'Load a saved search'|trans}}'>
                             <i class="fas fa-star" aria-label="{{'Saved searches'|trans}}"></i>
@@ -57,42 +46,65 @@
 				</ul>
 
 				<div class="dropdown">
-					<button class="btn me-1 text-light" aria-label="Menu" type="button" id="dropdownMenuButton" data-bs-toggle="dropdown" aria-expanded="false">
-                        <i class="fas fa-ellipsis-h" title="menu"></i>
+					<button class="hdr-user" aria-label="{{'My settings'|trans}}" type="button" id="dropdownMenuButton" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+						<img class="av" src="{{user_picture}}" alt="">
+						<span class="d-none d-md-inline">{{username}}</span>
+						<i class="fas fa-chevron-down" aria-hidden="true"></i>
 					</button>
-					<ul class="dropdown-menu" aria-labelledby="dropdownMenuButton">
-						{% if can_update %}
-						<li id="debug_mode" class="dropdown-item">
-							<a href="{{root_doc}}/ajax/switchdebug.php" class="debug{{is_debug_active ? 'on' : 'off'}}" title="{{'Change mode'|trans}} {{is_debug_active ? 'Debug mode enabled'|trans : 'Debug mode disabled'|trans}}">
-								<i class="fas fa-bug" aria-hidden="true" aria-hidden="true"></i>
-								{{'Debug'|trans}}
-							</a>
-						</li>
-						{% endif %}
-						<li id="preferences_link" class="dropdown-item">
-							<a href="{{root_doc}}/front/preference.php" title="{{'My settings'|trans}} - {{username}}">
-								<i class="fas fa-user" aria-hidden="true"></i>
-								{% if username %}
-									<span id="myname test-info">{{username}}</span>
-								{% else %}
-									Profile
-								{% endif %}
-							</a>
-						</li>
-						<li id="menu-help" class="dropdown-item">
+					<div class="dropdown-menu dropdown-menu-end hdr-menu" aria-labelledby="dropdownMenuButton">
+						<a id="preferences_link" class="hm-link hm-head" href="{{root_doc}}/front/preference.php" title="{{'My settings'|trans}} - {{username}}">
+							<img class="av" src="{{user_picture}}" alt="">
+							<span>
+								<b id="myname test-info">{{username ?: 'Profile'}}</b>
+								<span>{{ [active_profile_name, active_entity_name]|filter(v => v)|join(' · ') }}</span>
+							</span>
+						</a>
 
-							<a href="{{help_link}}" title={{'Help'|trans}}>
-								<i class="fas fa-question" aria-hidden="true"></i>
-								{{'Help'|trans}}
+						{# navigation settings (handlers in src/ngFunctions.js, bound by id) #}
+						<h6 class="dropdown-header">{{'Menu'|trans}}</h6>
+						<label class="hm-setting" for="menu-collapse-toggle">{{'Menu collapse'|trans}}
+							<input class="form-check-input" id="menu-collapse-toggle" type="checkbox" {{ menu_small ? 'checked' }}>
+						</label>
+						<label class="hm-setting" for="compact-mode-toggle">{{'Compact mode UI'|trans}}
+							<input class="form-check-input" id="compact-mode-toggle" type="checkbox" {{ compact_mode_ui|default(false) ? 'checked' }}>
+						</label>
+						<hr>
+						<h6 class="dropdown-header">{{'Menu favorite'|trans}}</h6>
+						<label class="hm-setting" for="menu-favorite-toggle">{{'Activate menu favorite'|trans}}
+							<input class="form-check-input" id="menu-favorite-toggle" type="checkbox" {{ menu_favorite_on ? 'checked' }}>
+						</label>
+						<label class="hm-setting" for="menu-favorite-selection-toggle">{{'Activate favorite selection'|trans}}
+							<input class="form-check-input" id="menu-favorite-selection-toggle" type="checkbox">
+						</label>
+						<hr>
+						<div class="hm-position">
+							<h6 class="dropdown-header">{{'Menu position'|trans}}</h6>
+							<select aria-label="Nav Position DropDown" class="menu-position-bouton" id="nav-position-dropdown">
+								<option value="menu-left" {{menu_position == 'menu-left' ? 'selected'}}>{{'Left'|trans}}</option>
+								<option value="menu-top" {{menu_position == 'menu-top' ? 'selected'}}>{{'Up'|trans}}</option>
+								<option value="menu-right" {{menu_position == 'menu-right' ? 'selected'}}>{{'Right'|trans}}</option>
+							</select>
+						</div>
+						<hr>
+
+						<div id="language_link">{# js/common.js swaps this link for the quick language selector #}
+							<a class="hm-link" href="{{root_doc}}/front/preference.php?forcetab=User$1">
+								<i class="fas fa-language" aria-hidden="true"></i>{{'Language'|trans}}
 							</a>
-						</li>
-						<li id="deconnexion" class="dropdown-item">
-							<a href="{{root_doc}}/front/logout.php{{noAUTO ? '?noAUTO=1'}}" title={{'Logout'|trans}}>
-								<i class="fas fa-sign-out-alt" aria-hidden="true"></i>
-								{{'Logout'|trans}}
-							</a>
-						</li>
-					</ul>
+						</div>
+						<a id="menu-help" class="hm-link" href="{{help_link}}">
+							<i class="fas fa-question-circle" aria-hidden="true"></i>{{'Help'|trans}}
+						</a>
+						{% if can_update %}
+						<a id="debug_mode" class="hm-link debug{{is_debug_active ? 'on' : 'off'}}" href="{{root_doc}}/ajax/switchdebug.php" title="{{'Change mode'|trans}} {{is_debug_active ? 'Debug mode enabled'|trans : 'Debug mode disabled'|trans}}">
+							<i class="fas fa-bug" aria-hidden="true"></i>{{'Debug'|trans}}
+						</a>
+						{% endif %}
+						<hr>
+						<a id="deconnexion" class="hm-link danger" href="{{root_doc}}/front/logout.php{{noAUTO ? '?noAUTO=1'}}">
+							<i class="fas fa-sign-out-alt" aria-hidden="true"></i>{{'Logout'|trans}}
+						</a>
+					</div>
 				</div>
 			</div>
 

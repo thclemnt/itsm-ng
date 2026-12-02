@@ -2002,6 +2002,9 @@ JAVASCRIPT
         $user->getFromDB(Session::getLoginUserID());
 
         $twig_vars['username'] = getUserName(Session::getLoginUserID());
+        $twig_vars['user_picture'] = User::getThumbnailURLForPicture($user->fields['picture'] ?? null);
+        $twig_vars['active_profile_name'] = $_SESSION['glpiactiveprofile']['name'] ?? '';
+        $twig_vars['active_entity_name'] = $_SESSION['glpiactive_entity_name'] ?? '';
         $twig_vars['main_menu']['args']['access'] = Session::getCurrentInterface();
         renderTwigTemplate('headers/header.twig', $twig_vars);
         // call static function callcron() every 5min
