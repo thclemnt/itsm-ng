@@ -1226,18 +1226,14 @@ class Entity extends CommonTreeDropdown
             $actionurl = $CFG_GLPI["root_doc"] . "/front/central.php?active_entity=";
         }
 
-        echo "<div class='center'>";
-        echo "<span class='b'>" . __('Select the desired entity') . "<br>( <img src='" . $CFG_GLPI["root_doc"] .
-              "/pics/entity_all.png' alt=''> " . __s('to see the entity and its sub-entities') . ")</span>" .
-              "<br>";
-        echo "<a style='font-size:14px;' href='" . $target . "?active_entity=all' title=\"" .
-               __s('Show all') . "\">" . str_replace(" ", "&nbsp;", __('Show all')) . "</a></div>";
-
         echo "<div class='left' style='width:100%'>";
+        echo "<div class='entity-search'>";
         echo "<form aria-label='Entity Search' id='entsearchform'>";
-        echo Html::input('entsearchtext', ['id' => 'entsearchtext']);
+        echo Html::input('entsearchtext', ['id' => 'entsearchtext', 'aria-label' => __('Select the desired entity')]);
         echo Html::submit(__('Search'), ['id' => 'entsearch']);
         echo "</form>";
+        echo "<a class='entity-show-all' href='" . $target . "?active_entity=all'>" . __('Show all') . "</a>";
+        echo "</div>";
 
         echo "<script type='text/javascript'>";
         echo "   $(function() {

@@ -862,24 +862,18 @@ class Html
     public static function displayTitle($ref_pic_link = "", $ref_pic_text = "", $ref_title = "", $ref_btts = "")
     {
 
-        $ref_pic_text = htmlentities($ref_pic_text, ENT_QUOTES, 'UTF-8');
-
-        echo "<div class='center'><table class='tab_glpi' aria-label='Title Display'><tr>";
-        if ($ref_pic_link != "") {
-            $ref_pic_text = self::clean($ref_pic_text);
-            echo "<td>" . Html::image($ref_pic_link, ['alt' => $ref_pic_text]) . "</td>";
-        }
-
+        // $ref_pic_link and $ref_pic_text are kept for compatibility, the notice carries the message
+        echo "<div class='title-notice'>";
         if ($ref_title != "") {
-            echo "<td><span class='alert alert-secondary'>&nbsp;" . $ref_title . "&nbsp;</span></td>";
+            echo "<span class='alert alert-secondary'>" . $ref_title . "</span>";
         }
 
         if (is_array($ref_btts) && count($ref_btts)) {
             foreach ($ref_btts as $key => $val) {
-                echo "<td><a class='btn btn-secondary' href='" . $key . "'>" . $val . "</a></td>";
+                echo "<a class='btn btn-secondary' href='" . $key . "'>" . $val . "</a>";
             }
         }
-        echo "</tr></table></div>";
+        echo "</div>";
     }
 
 

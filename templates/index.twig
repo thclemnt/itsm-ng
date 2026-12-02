@@ -1,6 +1,6 @@
 {% from 'macros.twig' import language_dropdown, button %}
 {% include "headers/header_login.twig" with {"header_data" : header_data} %}
-<body>
+<body class="login-page">
     <div id='firstboxlogin'>
         <h1 id='logo_login'></h1>
         <div id='text-login'>{{text_login|raw}}</div>
@@ -38,7 +38,7 @@
 
             {% endif %}
             {% if login_remember_time  %}
-            <p class="login_input">
+            <p class="login_input login_remember">
                 <label for="login_remember">{{"Remember me"|trans}}</label>
                 <input id="login_remember" type="checkbox" name="{{rmbfield}}" {{login_remember_default ? "checked"}}/>
             </p>

@@ -145,6 +145,11 @@ class PlanningCalendar {
         const eventtype_marker = '<span class="event_type" style="background-color: ' + extProps.typeColor + '"></span>';
         element.append(eventtype_marker);
 
+        // list views: keep the localized "all day" label (e.g. "Toute la<br/>journée") on one line
+        if (view.type.indexOf("list") >= 0 && event.allDay) {
+          element.find(".fc-list-item-time br").replaceWith(" ");
+        }
+
         const content = extProps.content;
         if (view.type !== "dayGridMonth" && view.type.indexOf("list") < 0 && event.rendering != "background" && !event.allDay) {
           element.append('<div class="content">' + content + "</div>");
