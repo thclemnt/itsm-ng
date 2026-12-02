@@ -46,8 +46,10 @@
     --ui-accent-soft: color-mix(in srgb, var(--bs-secondary) 7%, #fff);
     --ui-accent-ring: color-mix(in srgb, var(--bs-secondary) 18%, transparent);
     --ui-link: var(--bs-secondary);
-    --ui-nav-hover: rgba(255, 255, 255, .08);
-    --ui-nav-active: rgba(255, 255, 255, .14);
+    --ui-nav-text-soft: color-mix(in srgb, var(--bs-nav-text) 82%, transparent);
+    --ui-nav-hover: color-mix(in srgb, var(--bs-nav-text) 9%, transparent);
+    --ui-nav-active: color-mix(in srgb, var(--bs-nav-text) 16%, transparent);
+    --ui-nav-gap: #{if($itsm-compact-mode, 0px, 2px)};
 
     // timeline item tints
     --ui-tl-followup-border: #d0d5dd;
@@ -741,7 +743,7 @@ nav#menu {
         }
 
         .menu-content>li:not(:first-of-type) {
-            margin-top: 10px;
+            margin-top: var(--ui-nav-gap);
         }
 
         .menu-content>li>a,
@@ -933,7 +935,7 @@ nav#menu {
             list-style: none;
 
             &:not(:first-of-type) {
-                margin-top: 10px;
+                margin-top: var(--ui-nav-gap);
             }
 
             .menu-close:not(.menu-hover-expanded) & {
@@ -2707,8 +2709,13 @@ nav#menu .menu-bottom {
 nav#menu {
     border-right: 1px solid transparent;
 
+    .menu-list {
+        padding-top: calc(var(--ui-sp) * 0.5);
+    }
+
     .menu-content > li > a.nav-link {
-        padding: 6px 10px;
+        margin: 0;
+        padding: #{if($itsm-compact-mode, 5px 8px, 7px 10px)};
         font-size: 14px;
         font-weight: 600;
         letter-spacing: .01em;
@@ -2716,8 +2723,9 @@ nav#menu {
         border-radius: var(--ui-radius-sm);
 
         i {
+            margin-right: 8px;
             font-size: 14px;
-            color: rgba(255, 255, 255, .7) !important;
+            color: var(--bs-nav-text) !important;
         }
 
         &:hover {
@@ -2725,10 +2733,15 @@ nav#menu {
         }
     }
 
+    // section that holds the current page
+    .menu-content > li:has(.sub-menu a.active) > a.nav-link {
+        background: var(--ui-nav-hover) !important;
+    }
+
     // even inset around every entry, including the selected one
     ul.sub-menu {
-        margin: 2px 0 6px !important;
-        padding: 4px !important;
+        margin: 2px 0 4px !important;
+        padding: 3px !important;
         background: var(--bs-nav-submenu) !important;
         border-radius: var(--ui-radius-sm);
 
@@ -2738,19 +2751,20 @@ nav#menu {
         }
 
         li a {
-            margin: 0 0 2px !important;
-            padding: 4px 10px 4px 14px !important;
+            margin: 0 0 1px !important;
+            padding: #{if($itsm-compact-mode, 3px 8px 3px 10px, 5px 10px 5px 12px)} !important;
             font-size: 13px !important;
             font-weight: 500 !important;
-            color: rgba(255, 255, 255, .78) !important;
+            line-height: 1.25;
+            color: var(--bs-nav-text) !important;
             border-radius: 4px !important;
 
-            i {
-                color: rgba(255, 255, 255, .5) !important;
+            i.submenu-icon {
+                margin-right: 6px;
+                color: var(--ui-nav-text-soft) !important;
             }
 
             &:hover {
-                color: var(--bs-nav-text) !important;
                 background: var(--ui-nav-hover) !important;
             }
         }
@@ -2761,13 +2775,17 @@ nav#menu {
 
         li a.active,
         li.active > a {
-            color: #ffffff !important;
+            font-weight: 600 !important;
             background: var(--ui-nav-active) !important;
-        }
 
-        li a.active i {
-            color: #ffffff !important;
+            i.submenu-icon {
+                color: var(--bs-nav-text) !important;
+            }
         }
+    }
+
+    &.menu-close:not(.menu-hover-expanded) .menu-content > li > a.nav-link i {
+        margin-right: 0;
     }
 
     .menu-bottom {
@@ -2781,9 +2799,10 @@ nav#menu {
     .accessibility-text {
         font-size: 11px;
         font-weight: 500;
-        color: rgba(255, 255, 255, .78) !important;
+        color: var(--ui-nav-text-soft) !important;
     }
 }
+
 
 /* ---------------------------------------------- controls */
 .form-control,
