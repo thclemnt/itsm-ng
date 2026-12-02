@@ -37,6 +37,6 @@ Html::header(__('Statistics'), '', "helpdesk", "stat");
 
 Session::checkRight("statistic", READ);
 
-Stat::title();
+Stat::title(true);
 
 Html::footer();

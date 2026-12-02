@@ -1756,9 +1756,13 @@ class Stat extends CommonGLPI
 
 
     /**
+     * Show the statistics menu
+     *
      * @since 0.84
+     *
+     * @param boolean $gallery Show every statistic as a card (landing page) instead of a select
     **/
-    public static function title()
+    public static function title($gallery = false)
     {
         global $PLUGIN_HOOKS, $CFG_GLPI;
 
@@ -1791,8 +1795,13 @@ class Stat extends CommonGLPI
             $stat_list["Change"]["Change_Change"]["file"]   = "stat.tracking.php?itemtype=Change";
         }
 
-        echo '<div class="mb-4"><label class="form-label d-block">' . __('Select statistics to be displayed') . '</label>';
-
+        $icons = [
+            'stat.global.php'   => 'fa-chart-line',
+            'stat.tracking.php' => 'fa-chart-bar',
+            'stat.location.php' => 'fa-map-marker-alt',
+            'stat.item.php'     => 'fa-laptop',
+        ];
+        $groups   = [];
         $values   = [$CFG_GLPI["root_doc"] . '/front/stat.php' => Dropdown::EMPTY_VALUE];
 
         $i        = 0;
@@ -1808,6 +1817,11 @@ class Stat extends CommonGLPI
                 }
                 $key                  = $CFG_GLPI["root_doc"] . "/front/" . $file;
                 $values[$group][$key] = $name;
+                $groups[$group][]     = [
+                    'url'  => $key,
+                    'name' => $name,
+                    'icon' => $icons[strtok($file, '?')] ?? null,
+                ];
                 if (stripos((string) $_SERVER['REQUEST_URI'], $key) !== false) {
                     $selected = $key;
                 }
@@ -1839,6 +1853,7 @@ class Stat extends CommonGLPI
                 if ($opt == $val["plug"]) {
                     $file                  = $CFG_GLPI["root_doc"] . "/" . $key;
                     $values[$group][$file] = $val["name"];
+                    $groups[$group][]      = ['url' => $file, 'name' => $val["name"]];
                     if (stripos((string) $_SERVER['REQUEST_URI'], $file) !== false) {
                         $selected = $file;
                     }
@@ -1846,6 +1861,19 @@ class Stat extends CommonGLPI
             }
         }
 
+        if ($gallery) {
+            renderTwigTemplate('gallery.twig', [
+                'title'  => self::getTypeName(Session::getPluralNumber()),
+                'groups' => array_map(
+                    fn ($label, $links) => ['label' => $label, 'links' => $links],
+                    array_keys($groups),
+                    $groups
+                ),
+            ]);
+            return;
+        }
+
+        echo '<div class="mb-4"><label class="form-label d-block">' . __('Select statistics to be displayed') . '</label>';
         Dropdown::showFromArray(
             'statmenu',
             $values,

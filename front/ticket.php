@@ -47,6 +47,7 @@ echo Html::manageRefreshPage(false, $callback);
 
 $dashboard = new Grid();
 $dashboard->show([
+   'dashboard_class' => 'kpi-chips',
    'widgetGrid' => [
       [
          [

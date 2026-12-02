@@ -1,0 +1,17 @@
+{# Landing page listing the available pages of a menu entry (statistics, reports) as cards #}
+<div class="gal">
+	<h1 class="hub-title">{{ title }}</h1>
+	{% for group in groups %}
+		{% if group.label is not empty %}
+			<h2>{{ group.label }}</h2>
+		{% endif %}
+		<div class="gal-grid">
+			{% for link in group.links %}
+				<a class="gal-card" href="{{ link.url }}">
+					<span class="gi"><i class="fas {{ link.icon|default('fa-chart-bar') }}" aria-hidden="true"></i></span>
+					<span class="gt">{{ link.name }}</span>
+				</a>
+			{% endfor %}
+		</div>
+	{% endfor %}
+</div>

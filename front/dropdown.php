@@ -37,47 +37,46 @@ Session::checkLoginUser();
 
 Html::header(__('Setup'), $_SERVER['PHP_SELF'], "config", "commondropdown");
 
-echo "<div class='center'>";
-
 $optgroup = Dropdown::getStandardDropdownItemTypes();
 if (count($optgroup) > 0) {
-    $selected = '';
-    foreach ($optgroup as $label => $dp) {
-        foreach ($dp as $key => $val) {
-            $search = $key::getSearchURL();
-            $values[$label][$search] = $val;
-        }
-    }
-    //Dropdown::showFromArray('dpmenu', $values,
-    //['on_change'
-    //=> "var _value = this.options[this.selectedIndex].value; if (_value != 0) {window.location.href=_value;}",
-    //'value'               => $selected,
-    //'display_emptychoice' => true]);
-    echo "<div class='container'>";
-    renderTwigTemplate('macros/wrappedInput.twig', [
-        'title' => _n('Dropdown', 'Dropdowns', Session::getPluralNumber()),
-        'input' => [
-            'type' => 'select',
-            'id' => 'dpmenu',
-            'name' => 'dpmenu',
-            'values' => [Dropdown::EMPTY_VALUE] + $values,
-            'hooks' => [
-                'change' => <<<JS
-                    var _value = this.options[this.selectedIndex].value;
-                    if (_value != 0) {
-                        window.location.href=_value;
-                    }
-                JS
-            ],
-            'col_lg' => 12,
-            'col_md' => 12,
-        ]
-    ]);
+    echo "<div class='container dropdown-hub'>";
+    echo "<h1 class='hub-title'>" . _n('Dropdown', 'Dropdowns', Session::getPluralNumber()) . "</h1>";
+    echo "<div class='hub-filter'>";
+    echo "<i class='fas fa-search' aria-hidden='true'></i>";
+    echo "<input type='search' id='list_nav_filter' placeholder=\"" . __s('Search') . "\" aria-label=\"" . __s('Search') . "\" autocomplete='off'>";
+    echo "</div>";
     Dropdown::showItemTypeList($optgroup);
     echo "</div>";
+
+    echo Html::scriptBlock(<<<JS
+        $('#list_nav_filter').on('input', function() {
+            var query = this.value.trim().toLowerCase();
+            $('#list_nav .card').each(function() {
+                var shown = 0;
+                $(this).find('.list-group-item').each(function() {
+                    var link = $(this);
+                    var label = link.data('label');
+                    if (label === undefined) {
+                        label = link.text();
+                        link.data('label', label);
+                    }
+                    var index = label.toLowerCase().indexOf(query);
+                    link.text(label).toggle(index >= 0);
+                    if (query !== '' && index >= 0) {
+                        link.empty().append(
+                            document.createTextNode(label.slice(0, index)),
+                            $('<mark>').text(label.slice(index, index + query.length)),
+                            document.createTextNode(label.slice(index + query.length))
+                        );
+                    }
+                    shown += index >= 0 ? 1 : 0;
+                });
+                $(this).toggle(shown > 0);
+            });
+        });
+    JS);
 } else {
     Html::displayRightError();
 }
 
-echo "</div>";
 Html::footer();

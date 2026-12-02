@@ -2291,21 +2291,18 @@ class User extends CommonDBTM
      */
     public function title()
     {
-        global $CFG_GLPI;
-
         $buttons = [];
-        $title   = self::getTypeName(Session::getPluralNumber());
 
         if (static::canCreate()) {
-            $buttons["user.form.php"] = __('Add user...');
-            $title                    = "";
+            $buttons[] = ['href' => "user.form.php", 'icon' => 'fa-plus', 'label' => __('Add user...')];
 
             if (
                 Auth::useAuthExt()
                 && Session::haveRight("user", self::IMPORTEXTAUTHUSERS)
             ) {
                 // This requires write access because don't use entity config.
-                $buttons["user.form.php?new=1&amp;ext_auth=1"] = __('... From an external source');
+                $buttons[] = ['href' => "user.form.php?new=1&amp;ext_auth=1", 'icon' => 'fa-file-import',
+                              'label' => __('... From an external source')];
             }
         }
         if (
@@ -2313,15 +2310,29 @@ class User extends CommonDBTM
             && (static::canCreate() || static::canUpdate())
         ) {
             if (AuthLDAP::useAuthLdap()) {
-                $buttons["ldap.php"] = __('LDAP directory link');
+                $buttons[] = ['href' => "ldap.php", 'icon' => 'fa-sitemap', 'label' => __('LDAP directory link')];
             }
         }
-        Html::displayTitle(
-            $CFG_GLPI["root_doc"] . "/pics/users.png",
-            self::getTypeName(Session::getPluralNumber()),
-            $title,
-            $buttons
-        );
+
+        echo "<div class='list-head'>";
+        echo "<h1>" . self::getTypeName(Session::getPluralNumber()) . "</h1>";
+        if (count($buttons)) {
+            $main = array_shift($buttons);
+            echo "<div class='btn-group split-add'>";
+            echo "<a class='btn btn-primary' href='{$main['href']}'><i class='fas {$main['icon']}' aria-hidden='true'></i>{$main['label']}</a>";
+            if (count($buttons)) {
+                echo "<button type='button' class='btn btn-primary dropdown-toggle dropdown-toggle-split'
+                        data-bs-toggle='dropdown' aria-expanded='false' aria-label=\"" . __s('Actions') . "\"></button>";
+                echo "<ul class='dropdown-menu dropdown-menu-end'>";
+                foreach ($buttons as $button) {
+                    echo "<li><a class='dropdown-item' href='{$button['href']}'>"
+                        . "<i class='fas {$button['icon']}' aria-hidden='true'></i>{$button['label']}</a></li>";
+                }
+                echo "</ul>";
+            }
+            echo "</div>";
+        }
+        echo "</div>";
     }
 
 

@@ -4,7 +4,7 @@
 	<button type="button" onClick="toggleEdit()" aria-label="Edit" class="btn btn-link btn-sm text-end"><i class='fas fa-edit' title="edit"></i></button>
 {% endif %}
 </div>
-<div id="dashboard{{rand}}" class='container bg-white'>
+<div id="dashboard{{rand}}" class='container bg-white {{ dashboard_class|default('') }}'>
 {% if edit %}
 	{{_self.editButton(false, [-1, -1])}}
 {% endif %}

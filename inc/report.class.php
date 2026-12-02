@@ -64,9 +64,11 @@ class Report extends CommonGLPI
 
 
     /**
-     * Show report title
+     * Show the reports menu
+     *
+     * @param boolean $gallery Show every report as a card (landing page) instead of a select
     **/
-    public static function title()
+    public static function title($gallery = false)
     {
         global $PLUGIN_HOOKS, $CFG_GLPI;
 
@@ -108,16 +110,26 @@ class Report extends CommonGLPI
             $report_list["state"]["name"] = __('Status');
             $report_list["state"]["file"] = "report.state.php";
         }
-        echo '<div class="mb-4"><label class="form-label d-block">' . __('Select the report you want to generate') . '</label>';
-
+        $icons = [
+            'report.default.php'      => 'fa-laptop',
+            'report.contract.php'     => 'fa-file-contract',
+            'report.year.php'         => 'fa-calendar-alt',
+            'report.infocom.php'      => 'fa-euro-sign',
+            'report.infocom.conso.php' => 'fa-euro-sign',
+            'report.networking.php'   => 'fa-network-wired',
+            'report.reservation.php'  => 'fa-calendar-check',
+            'report.state.php'        => 'fa-flag',
+        ];
         $selected = -1;
         $values   = [$CFG_GLPI["root_doc"] . '/front/report.php' => Dropdown::EMPTY_VALUE];
+        $groups   = ['' => []];
 
         foreach ($report_list as $val => $data) {
             $name          = $data['name'];
             $file          = $data['file'];
             $key           = $CFG_GLPI["root_doc"] . "/front/" . $file;
             $values[$key]  = $name;
+            $groups[''][]  = ['url' => $key, 'name' => $name, 'icon' => $icons[$file] ?? null];
             if (stripos((string) $_SERVER['REQUEST_URI'], $key) !== false) {
                 $selected = $key;
             }
@@ -147,6 +159,7 @@ class Report extends CommonGLPI
                 if ($opt == $val["plug"]) {
                     $file                  = $CFG_GLPI["root_doc"] . "/plugins/" . $key;
                     $values[$group][$file] = $val["name"];
+                    $groups[$group][]      = ['url' => $file, 'name' => $val["name"]];
                     if (stripos((string) $_SERVER['REQUEST_URI'], $file) !== false) {
                         $selected = $file;
                     }
@@ -154,6 +167,19 @@ class Report extends CommonGLPI
             }
         }
 
+        if ($gallery) {
+            renderTwigTemplate('gallery.twig', [
+                'title'  => self::getTypeName(Session::getPluralNumber()),
+                'groups' => array_map(
+                    fn ($label, $links) => ['label' => $label, 'links' => $links],
+                    array_keys($groups),
+                    $groups
+                ),
+            ]);
+            return;
+        }
+
+        echo '<div class="mb-4"><label class="form-label d-block">' . __('Select the report you want to generate') . '</label>';
         Dropdown::showFromArray(
             'statmenu',
             $values,
