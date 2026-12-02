@@ -159,7 +159,7 @@ class Link extends CommonDBTM
            'action' => Toolbox::getItemTypeFormURL('link'),
            'itemtype' => $this::class,
            'content' => [
-                  __('New item') . ' - ' . __('External links') => [
+                  ($this->isNewID($ID) ? __('New item') . ' - ' : '') . __('External links') => [
                       'visible' => true,
                       'inputs' => [
                           __('Name') => [

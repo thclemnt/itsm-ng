@@ -5352,7 +5352,7 @@ class Ticket extends CommonITILObject
            'action' => $formUrl,
            'itemtype' => $display_save_btn ? self::class : null,
            'content' => [
-              __('New') . ' ' . $this->getTypeName() => [
+              ($this->isNewID($ID) ? __('New') . ' ' . $this->getTypeName() : $this->getTypeName(1)) => [
                  'visible' => true,
                  'inputs' => [
                     !$this->isNewID($ID) ? [

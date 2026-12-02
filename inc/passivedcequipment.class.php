@@ -68,7 +68,7 @@ class PassiveDCEquipment extends CommonDBTM
 
     public function showForm($ID, $options = [])
     {
-        $title = __('New item') . ' - ' . self::getTypeName(1);
+        $title = $this->isNewID($ID) ? __('New item') . ' - ' . self::getTypeName(1) : self::getTypeName(1);
         $form = [
            'action' => $this->getFormURL(),
            'itemtype' => self::class,

@@ -312,7 +312,7 @@ class SoftwareLicense extends CommonTreeDropdown
            'action' => $this->getFormURL(),
            'itemtype' => $this::class,
            'content' => [
-              __('New item') . ' - ' . self::getTypeName(1) => [
+              ($this->isNewID($ID) ? __('New item') . ' - ' : '') . self::getTypeName(1) => [
                  'visible' => true,
                  'inputs' => [
                     [

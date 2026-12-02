@@ -239,8 +239,8 @@ class Software extends CommonDBTM
     **/
     public function showForm($ID, $options = [])
     {
-        $title = __('New item') . ' - ' . self::getTypeName(1);
         $isNew = $this->isNewID($ID) || (isset($options['withtemplate']) && $options['withtemplate'] == 2);
+        $title = $isNew ? __('New item') . ' - ' . self::getTypeName(1) : self::getTypeName(1);
 
         $form = [
            'action' => $this->getFormURL(),

@@ -264,11 +264,12 @@ abstract class CommonDropdown extends CommonDBTM
             $this->check(-1, CREATE);
         }
 
+        $title = ($this->isNewID($ID) ? __('New item') . ' - ' : '') . $this->getTypeName();
         $form = [
           'action' => $this->getFormURL(),
           'itemtype' => $this::class,
           'content' => [
-          __('New item') . ' - ' . $this->getTypeName() => [
+          $title => [
               'visible' => true,
               'inputs' => [
                 !$this->isNewID($ID) ? [
@@ -294,8 +295,8 @@ abstract class CommonDropdown extends CommonDBTM
         ];
 
         $fields = $this->getAdditionalFields();
-        $form['content'][__('New item') . ' - ' . $this->getTypeName()]['inputs'] = array_merge(
-            $form['content'][__('New item') . ' - ' . $this->getTypeName()]['inputs'],
+        $form['content'][$title]['inputs'] = array_merge(
+            $form['content'][$title]['inputs'],
             $fields
         );
 
