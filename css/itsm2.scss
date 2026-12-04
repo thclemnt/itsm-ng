@@ -3118,6 +3118,38 @@ html body .select2-container .select2-selection.select2-selection--single .selec
         margin-left: -1px;
         border-radius: 0 !important;
     }
+
+    // icon link passed as `after` (templates/macros/wrappedInput.twig), e.g. the task planning calendar
+    > .inheritedValue:has(> a:only-child > i:only-child) {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 32px;
+        height: var(--ui-h);
+        margin: 0 0 0 -1px !important;
+        padding: 0 9px;
+        background: var(--ui-surface-2);
+        border: 1px solid var(--ui-input-border);
+
+        &:last-child {
+            border-radius: 0 var(--ui-radius-sm) var(--ui-radius-sm) 0;
+        }
+
+        &:hover {
+            background: var(--ui-hover);
+        }
+
+        a,
+        i {
+            font-size: 13px;
+            color: var(--ui-label);
+        }
+    }
+
+    > .select2-container:has(~ .inheritedValue) .select2-selection {
+        border-top-right-radius: 0 !important;
+        border-bottom-right-radius: 0 !important;
+    }
 }
 
 .input-group-text,
@@ -3810,6 +3842,21 @@ ul[id^="options-for-"] {
 }
 
 /* ---------------------------------------------- ticket timeline */
+// time totals above the history (CommonITILObject::showTimeline): readable, not faded until hover
+.timeline_stats {
+    margin-top: 6px;
+    font-size: 12.5px;
+    color: var(--ui-muted);
+    opacity: 1;
+
+    h3 {
+        margin: 0;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--ui-muted);
+    }
+}
+
 .timeline_form {
     padding-bottom: 12px !important;
     border-bottom: 1px solid var(--ui-border) !important;
