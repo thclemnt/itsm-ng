@@ -3316,6 +3316,24 @@ button[name=submit].btn-secondary {
     }
 }
 
+// templates/macros/inputs/file.twig: the input and the list of uploaded files
+.file-input {
+    flex: 1 1 auto;
+    min-width: 0;
+
+    > input[type=file] {
+        width: 100%;
+    }
+
+    > table {
+        margin: 6px 0 0;
+
+        &:not(:has(tr)) {
+            display: none;
+        }
+    }
+}
+
 /* ---------------------------------------------- notices */
 .alert-warning,
 .warning,
