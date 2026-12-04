@@ -3455,6 +3455,13 @@ ul[id^="options-for-"] {
     box-shadow: var(--ui-shadow);
 }
 
+// search lists wrap the container in the shell (js/table.jsx): one frame only
+.itsm-table-shell .fixed-table-container {
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none;
+}
+
 .bootstrap-table .table {
     --bs-table-striped-bg: var(--ui-stripe);
     --bs-table-hover-bg: var(--ui-hover);
