@@ -3295,7 +3295,8 @@ button[name=submit].btn-secondary {
 #page input[type=file] {
     max-width: 100%;
     height: var(--ui-h) !important;
-    padding: 0 6px;
+    // Firefox ignores padding on file inputs: the button's margins do the inset
+    padding: 0 !important;
     line-height: calc(var(--ui-h) - 2px);
     font-size: 13px;
     color: var(--ui-muted);
@@ -3304,15 +3305,38 @@ button[name=submit].btn-secondary {
     border-radius: var(--ui-radius-sm);
 
     &::file-selector-button {
-        margin-right: 10px;
+        margin: 3px 10px 3px 3px;
         padding: 0 12px;
-        height: calc(var(--ui-h) - 10px);
+        height: calc(var(--ui-h) - 8px);
+        line-height: calc(var(--ui-h) - 10px);
+        vertical-align: top;
         font-weight: 600;
         color: var(--ui-label);
         background: var(--ui-surface);
         border: 1px solid var(--ui-border-strong);
         border-radius: 6px;
         cursor: pointer;
+    }
+
+    &:not(:disabled):hover {
+        border-color: var(--ui-faint);
+
+        &::file-selector-button {
+            background: var(--ui-hover);
+        }
+    }
+
+    // js/common.js: files are being dragged over the page, then over this input
+    html.is-dragging-files &:not(:disabled) {
+        color: var(--ui-accent);
+        border-color: var(--ui-accent) !important;
+        background: var(--ui-accent-soft) !important;
+    }
+
+    html.is-dragging-files &.is-dragover {
+        border-style: solid !important;
+        background: color-mix(in srgb, var(--ui-accent) 14%, var(--ui-surface)) !important;
+        box-shadow: 0 0 0 3px var(--ui-accent-ring);
     }
 }
 

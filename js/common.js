@@ -1412,3 +1412,86 @@ function setAjaxDropdownOptions(selector, definition) {
     });
     select.trigger('change');
 }
+
+// file inputs take dropped files: while files are dragged over the page, mark the page
+// (file inputs show they accept a drop) and the input under the pointer; a drop that
+// misses an input must not open the file in the tab and lose the form
+(function () {
+    const root = document.documentElement;
+    let depth = 0;
+
+    const hasFiles = (event) => Array.from(event.dataTransfer?.types || []).includes('Files');
+    const fileInput = (target) => (
+        target instanceof Element && target.matches('input[type=file]:not(:disabled)') ? target : null
+    );
+    const setOver = (input) => {
+        document.querySelectorAll('input[type=file].is-dragover').forEach((other) => {
+            if (other !== input) {
+                other.classList.remove('is-dragover');
+            }
+        });
+        input?.classList.add('is-dragover');
+    };
+    const reset = () => {
+        depth = 0;
+        root.classList.remove('is-dragging-files');
+        setOver(null);
+    };
+
+    document.addEventListener('dragenter', (event) => {
+        if (!hasFiles(event)) {
+            return;
+        }
+        depth++;
+        root.classList.add('is-dragging-files');
+        setOver(fileInput(event.target));
+    });
+
+    document.addEventListener('dragleave', (event) => {
+        if (!hasFiles(event)) {
+            return;
+        }
+        depth = Math.max(0, depth - 1);
+        if (depth === 0) {
+            reset();
+        }
+    });
+
+    document.addEventListener('dragover', (event) => {
+        if (!hasFiles(event) || event.defaultPrevented) {
+            return;
+        }
+        event.preventDefault();
+        event.dataTransfer.dropEffect = fileInput(event.target) ? 'copy' : 'none';
+    });
+
+    // capture: the input gets the files before any page-wide drop handler cancels the drop
+    document.addEventListener('drop', (event) => {
+        const input = fileInput(event.target);
+        if (!hasFiles(event)) {
+            return;
+        }
+        reset();
+        if (!input) {
+            return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        const files = new DataTransfer();
+        Array.from(event.dataTransfer.files)
+            .slice(0, input.multiple ? undefined : 1)
+            .forEach((file) => files.items.add(file));
+        input.files = files.files;
+        input.dispatchEvent(new Event('input', {bubbles: true}));
+        input.dispatchEvent(new Event('change', {bubbles: true}));
+    }, true);
+
+    // bubble: a drop nothing else handled (editors, drop zones) is cancelled
+    document.addEventListener('drop', (event) => {
+        if (hasFiles(event) && !event.defaultPrevented) {
+            event.preventDefault();
+        }
+    });
+
+    document.addEventListener('dragend', reset);
+})();
