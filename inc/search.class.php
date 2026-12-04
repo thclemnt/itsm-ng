@@ -2353,15 +2353,12 @@ class Search
 
         $p['target'] = URL::sanitizeURL($p['target']);
 
-        $main_block_class = '';
-        $main_block_width_class = 'w-100 w-md-50 mx-auto';
         if ($p['mainform']) {
             echo "<form aria-label='Search Form $itemtype' name='searchform$itemtype' method='get' action='" . $p['target'] . "'>";
+            echo "<div id='searchcriteria' class='search-criteria'" . ($p['hide'] ? " style='display: none;'" : "") . ">";
         } else {
-            $main_block_class = "sub_criteria";
-            $main_block_width_class = 'w-100';
+            echo "<div class='search-criteria sub_criteria'>";
         }
-        echo "<div id='searchcriteria' class='$main_block_class $main_block_width_class'" . ($p['hide'] ? "style='display: none;'" : "") . ">";
         $nbsearchcountvar      = 'nbcriteria' . strtolower($itemtype) . mt_rand();
         $searchcriteriatableid = 'criteriatable' . strtolower($itemtype) . mt_rand();
         // init criteria count
@@ -2369,7 +2366,7 @@ class Search
          var $nbsearchcountvar = " . count($p['criteria']) . ";
       ");
 
-        echo "<ul id='$searchcriteriatableid'>";
+        echo "<ul id='$searchcriteriatableid' class='search-rules'>";
 
         // Display normal search parameters
         $i = 0;
@@ -2389,25 +2386,26 @@ class Search
         echo "</ul>";
         echo "<div class='search_actions'>";
         $linked = self::getMetaItemtypeAvailable($itemtype);
-        echo "<span id='addsearchcriteria$rand_criteria' class='secondary'>
-               <i class='fas fa-plus-square'></i>
+        echo "<div class='search-add'>";
+        echo "<button type='button' id='addsearchcriteria$rand_criteria' class='search-add-btn'>
+               <i class='fas fa-plus' aria-hidden='true'></i>
                " . __s('rule') . "
-            </span>";
+            </button>";
         if (count($linked)) {
-            echo "<span id='addmetasearchcriteria$rand_criteria' class='secondary'>
-                  <i class='far fa-plus-square' aria-hidden='true'></i>
+            echo "<button type='button' id='addmetasearchcriteria$rand_criteria' class='search-add-btn'>
+                  <i class='fas fa-link' aria-hidden='true'></i>
                   " . __s('global rule') . "
-               </span>";
+               </button>";
         }
-        echo "<span id='addcriteriagroup$rand_criteria' class='secondary'>
-               <i class='fas fa-plus-circle' aria-hidden='true'></i>
+        echo "<button type='button' id='addcriteriagroup$rand_criteria' class='search-add-btn'>
+               <i class='fas fa-object-group' aria-hidden='true'></i>
                " . __s('group') . "
-            </span>";
+            </button>";
+        echo "</div>";
         $json_p = json_encode($p);
 
         if ($p['mainform']) {
-            // Display submit button
-            echo '<input type="submit" name="' . htmlspecialchars((string) $p['actionname']) . '" value="' . htmlspecialchars((string) $p['actionvalue']) . '" class="submit">';
+            echo "<div class='search-submit'>";
             if ($p['showbookmark'] || $p['showreset']) {
                 if ($p['showbookmark']) {
                     //TODO: change that!
@@ -2433,6 +2431,8 @@ class Search
                         title=\"" . __("Fold search") . "\"></a>";
                 }
             }
+            echo '<input type="submit" name="' . htmlspecialchars((string) $p['actionname']) . '" value="' . htmlspecialchars((string) $p['actionvalue']) . '" class="submit btn btn-primary">';
+            echo "</div>"; //.search-submit
         }
         echo "</div>"; //.search_actions
 
@@ -2493,7 +2493,7 @@ JAVASCRIPT;
         if ($p['mainform']) {
             $JS .= <<<JAVASCRIPT
          $('.fold-search').on('click', function(event) {
-            var search_criteria =  $('#searchcriteria ul li:not(:first-child)');
+            var search_criteria =  $('#searchcriteria > .search-rules > li:not(:first-child), #searchcriteria > .search_actions .search-add');
             event.preventDefault();
             $(this)
                .toggleClass('fa-angle-double-up')
@@ -2515,7 +2515,7 @@ JAVASCRIPT;
             var rowID = $(this).data('rowid');
             console.log(rowID)
             $('#' + rowID).remove();
-            $('#searchcriteria ul li:first-child').addClass('headerRow').show();
+            $('#searchcriteria > .search-rules > li:first-child').addClass('headerRow').show();
          });
 JAVASCRIPT;
         }
@@ -2840,7 +2840,7 @@ JAVASCRIPT;
                  'type' => 'select',
                  'name' => "criteria{$prefix}[$num][link]",
                  'values' => Search::getLogicalOperators(($num == 0)),
-                 'value' => isset($criteria["link"]) ? $criteria["link"] : '',
+                 'value' => $metacriteria['link'] ?? '',
                  'noLib' => true,
               ],
               [
@@ -2891,7 +2891,6 @@ JAVASCRIPT;
               ]
            ]
         ]);
-        echo "</li>";
     }
 
     /**
@@ -2920,14 +2919,12 @@ JAVASCRIPT;
             ];
         }
 
-        echo "<li class='normalcriteria$addclass mb-3 mx-auto' style='max-width: 1100px;' id='$rowid'>";
-        echo "<div class='input-container d-flex flex-row align-items-start gap-3'>";
-        echo "<div class='input-group flex-nowrap align-items-stretch w-auto'>";
+        echo "<li class='search-rule search-group normalcriteria$addclass' id='$rowid'>";
+        echo "<div class='input-group search-rule-row search-group-head'>";
         echo "<i class='far fa-minus-square remove-search-criteria input-group-text' role='button' alt='-' title=\"" .
                  __s('Delete a rule') . "\" data-rowid='$rowid'></i>";
-        Dropdown::showFromArray("criteria{$prefix}[$num][link]", Search::getLogicalOperators(), [
+        Dropdown::showFromArray("criteria{$prefix}[$num][link]", Search::getLogicalOperators(($num == 0)), [
            'value' => isset($criteria["link"]) ? $criteria["link"] : '',
-           'width' => '80px'
         ]);
         echo "</div>";
 
@@ -2940,10 +2937,7 @@ JAVASCRIPT;
            'criteria'    => $criteria['criteria'],
         ];
 
-        echo "<div class='flex-grow-1'>";
         echo self::showGenericSearch($request['itemtype'], $params);
-        echo "</div>";
-        echo "</div>";
         echo "</li>";
     }
 

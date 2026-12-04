@@ -3526,7 +3526,7 @@ JS;
             $specific_value = $value;
             $value          = 0;
         }
-        $output    .= "<table width='100%' aria-label='Date Time Search'><tr><td width='50%'>";
+        $output    .= "<span class='generic-date-search'>";
 
         $dates      = Html::getGenericDateTimeSearchItems($p);
 
@@ -3541,9 +3541,8 @@ JS;
         );
         $field_id   = Html::cleanId("dropdown__select_$element$rand");
 
-        $output    .= "</td><td width='50%'>";
         $contentid  = Html::cleanId("displaygenericdate$element$rand");
-        $output    .= "<span id='$contentid'></span>";
+        $output    .= "<span id='$contentid' class='generic-date-value'></span>";
 
         $params     = [
            'value'         => '__VALUE__',
@@ -3567,7 +3566,7 @@ JS;
             '',
             false
         );
-        $output    .= "</td></tr></table>";
+        $output    .= "</span>";
 
         if ($p['display']) {
             echo $output;

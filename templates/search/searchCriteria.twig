@@ -1,24 +1,31 @@
 {% from "macros/input.twig" import input %}
 
-<li class="{{meta is defined ? 'metacriteria' : 'normalcriteria'}} {{addclass}} mb-3 mx-auto" style="max-width: 800px;" id="{{rowid}}">
-    <input id="is_deleted" type="hidden" name="is_deleted" value="{{is_deleted}}">
-    <input id="as_map" type="hidden" name="as_map" value="{{as_map}}">
-    <div class="input-container d-flex flex-row">
-    <div class="input-group flex-wrap align-items-stretch w-100" data-search-container="{{spanid}}">
-            {% if not from_meta %}
-                <i class="far fa-minus-square remove-search-criteria input-group-text"
-                    role="button"
-                    data-rowid='{{rowid}}'
-                    alt="-" title="{{"Delete a rule"|trans}}"></i>
+{% if from_meta %}
+    {# field, search type and value of a global rule, loaded inside the row of its parent #}
+    <span class="search-rule-meta" data-search-container="{{spanid}}">
+        {% for attributes in inputs %}
+            {% if attributes|length > 0 %}
+                {{ input(attributes) }}
             {% endif %}
+        {% endfor %}
+    </span>
+{% else %}
+    <li class="search-rule {{meta is defined ? 'metacriteria' : 'normalcriteria'}} {{addclass}}" id="{{rowid}}">
+        <input type="hidden" name="is_deleted" value="{{is_deleted}}">
+        <input type="hidden" name="as_map" value="{{as_map}}">
+        <div class="input-group search-rule-row" data-search-container="{{spanid}}">
+            <i class="far fa-minus-square remove-search-criteria input-group-text"
+                role="button"
+                data-rowid='{{rowid}}'
+                alt="-" title="{{"Delete a rule"|trans}}"></i>
             {% for attributes in inputs %}
                 {% if attributes|length > 0 %}
                     {{ input(attributes) }}
                 {% endif %}
             {% endfor %}
-                {% if meta is defined %}
-                    <span id="{{spanid}}" class="d-flex flex-wrap align-items-stretch flex-grow-1"></span>
-                {% endif %}
+            {% if meta is defined %}
+                <span id="{{spanid}}" class="search-rule-meta"></span>
+            {% endif %}
         </div>
-    </div>
-</li>
+    </li>
+{% endif %}
