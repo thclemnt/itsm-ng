@@ -3008,6 +3008,19 @@ nav#menu {
     box-shadow: none;
 }
 
+// bootstrap's .form-control-sm min-height (31px) outgrows compact mode's 30px controls;
+// zero specificity so smaller contexts (search rows) still win
+:where(input.form-control, select.form-select) {
+    min-height: var(--ui-h) !important;
+}
+
+// text inputs and selects size from their content (padding + line height): pin them to the control height
+:where(input.form-control:not([type=file], [type=color], [type=range]), select.form-select:not([multiple], [size])) {
+    height: var(--ui-h);
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
 .form-control:focus,
 .form-select:focus,
 .select2-container--focus .select2-selection {
@@ -3113,6 +3126,13 @@ html body .select2-container .select2-selection.select2-selection--single .selec
         border-bottom-right-radius: var(--ui-radius-sm) !important;
     }
 
+    // nothing before it (e.g. the "Execute" button of CronTask::showForm)
+    > .btn:first-child {
+        margin-left: 0 !important;
+        border-top-left-radius: var(--ui-radius-sm) !important;
+        border-bottom-left-radius: var(--ui-radius-sm) !important;
+    }
+
     > .input-group-text {
         height: var(--ui-h);
         margin-left: -1px;
@@ -3208,7 +3228,9 @@ button[name=submit].btn-secondary {
 // native file inputs
 #page input[type=file] {
     max-width: 100%;
-    padding: 8px;
+    height: var(--ui-h) !important;
+    padding: 0 6px;
+    line-height: calc(var(--ui-h) - 2px);
     font-size: 13px;
     color: var(--ui-muted);
     background: var(--ui-surface-2);
@@ -3217,7 +3239,8 @@ button[name=submit].btn-secondary {
 
     &::file-selector-button {
         margin-right: 10px;
-        padding: 5px 12px;
+        padding: 0 12px;
+        height: calc(var(--ui-h) - 10px);
         font-weight: 600;
         color: var(--ui-label);
         background: var(--ui-surface);
@@ -4760,6 +4783,80 @@ ul.timeline_choices li[class] {
         height: var(--ui-h);
         padding: 0;
     }
+}
+
+/* ---------------------------------------------- project kanban and gantt */
+#page .kanban .kanban-toolbar {
+    gap: 8px;
+    padding: calc(var(--ui-sp) * 0.6);
+    background: var(--ui-surface) !important;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+
+    > select,
+    input[type=text][name=filter]:not([type=submit]):not([type=button]),
+    input[type=button].kanban-add-column:not([type=submit]):not([type=text]) {
+        height: var(--ui-h);
+        margin: 0;
+        font-size: 13.5px;
+        border-radius: var(--ui-radius-sm) !important;
+    }
+
+    > select,
+    > .select2-container {
+        flex: 0 1 280px;
+        min-width: 0;
+    }
+
+    input[type=text][name=filter]:not([type=submit]):not([type=button]) {
+        flex: 1 1 auto;
+        min-width: 0;
+        padding: 0 12px;
+        border: 1px solid var(--ui-input-border);
+    }
+
+    input[type=button].kanban-add-column:not([type=submit]):not([type=text]) {
+        padding: 0 14px;
+        font-weight: 600;
+    }
+}
+
+// lib/jqueryplugins/jquery-gantt draws 16px sprite buttons: same glyphs from Font Awesome, control-sized
+.fn-gantt .navigate .nav-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    color: var(--ui-label);
+    background: var(--ui-surface) none !important;
+    border: 1px solid var(--ui-input-border);
+    border-radius: var(--ui-radius-sm);
+    box-shadow: none;
+    cursor: pointer;
+
+    &:hover {
+        background-color: var(--ui-hover) !important;
+    }
+
+    &::before {
+        font-family: "Font Awesome 5 Free";
+        font-size: 12px;
+        font-weight: 900;
+    }
+
+    &.nav-page-back::before { content: "\f053"; }
+    &.nav-page-next::before { content: "\f054"; }
+    &.nav-begin::before { content: "\f049"; }
+    &.nav-prev-week::before { content: "\f04a"; }
+    &.nav-prev-day::before { content: "\f104"; }
+    &.nav-next-day::before { content: "\f105"; }
+    &.nav-next-week::before { content: "\f04e"; }
+    &.nav-end::before { content: "\f050"; }
+    &.nav-zoomOut::before { content: "\f010"; }
+    &.nav-zoomIn::before { content: "\f00e"; }
+    &.nav-now::before { content: "\f05b"; }
 }
 
 /* ---------------------------------------------- small screens */

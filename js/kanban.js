@@ -333,10 +333,10 @@
 
     var buildToolbar = function () {
       var toolbar = $("<div class='kanban-toolbar'></div>").appendTo(self.element);
-      $("<select aria-label='kanban Board Switcher' name='kanban-board-switcher'></select>").appendTo(toolbar);
-      var filter_input = $("<input name='filter' type='text' placeholder='" + __("Search or filter results") + "'/>").appendTo(toolbar);
+      $("<select class='form-select' aria-label='kanban Board Switcher' name='kanban-board-switcher'></select>").appendTo(toolbar);
+      var filter_input = $("<input class='form-control' name='filter' type='text' placeholder='" + __("Search or filter results") + "'/>").appendTo(toolbar);
       if (self.allow_modify_view) {
-        var add_column = "<input type='button' class='kanban-add-column submit' value='" + __("Add column") + "'/>";
+        var add_column = "<input type='button' class='kanban-add-column btn btn-secondary' value='" + __("Add column") + "'/>";
         toolbar.append(add_column);
       }
       filter_input.on("input", function () {
