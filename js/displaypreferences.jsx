@@ -6,9 +6,7 @@ import { batch, useComputed, useSignal } from '@preact/signals';
   const rootDoc = (window.CFG_GLPI && window.CFG_GLPI.root_doc) ? window.CFG_GLPI.root_doc : '';
   const endpoint = rootDoc + '/ajax/v2/displaypreferences.php';
 
-  let openCounter = 0;
-
-  const fetchJson = (data) => {
+  const fetchJson = (data, signal) => {
     const formData = new FormData();
     const csrf = document.querySelector('meta[property="glpi:csrf_token"]');
     if (csrf && csrf.content) {
@@ -26,6 +24,7 @@ import { batch, useComputed, useSignal } from '@preact/signals';
       method: 'POST',
       credentials: 'same-origin',
       body: formData,
+      signal,
     }).then((res) => res.json());
   };
 
@@ -38,7 +37,7 @@ import { batch, useComputed, useSignal } from '@preact/signals';
     const wrapper = document.createElement('div');
     wrapper.innerHTML = `
             <div class="modal fade" id="display-preferences-modal" tabindex="-1" aria-labelledby="display-preferences-title" aria-hidden="true">
-                <div class="modal-dialog modal-lg modal-dialog-scrollable">
+                <div class="modal-dialog modal-dialog-scrollable">
                     <div class="modal-content">
                         <div class="modal-header">
                             <h5 class="modal-title" id="display-preferences-title"></h5>
@@ -57,6 +56,9 @@ import { batch, useComputed, useSignal } from '@preact/signals';
         `;
     document.body.appendChild(wrapper.firstElementChild);
     modal = document.getElementById('display-preferences-modal');
+    modal.addEventListener('hidden.bs.modal', () => {
+      render(null, modal.querySelector('#display-preferences-modal-content'));
+    });
     return modal;
   };
 
@@ -90,7 +92,7 @@ import { batch, useComputed, useSignal } from '@preact/signals';
     const message = useSignal(null);
     const showDeleteModal = useSignal(false);
     const selectedColumnToAdd = useSignal('');
-    const initialLoad = useRef(true);
+    const loadRequest = useRef();
     const gridRef = useRef(null);
     const gridApi = useRef(null);
 
@@ -127,9 +129,13 @@ import { batch, useComputed, useSignal } from '@preact/signals';
       gridApi.current.compact();
     };
 
-    const load = (targetView) => {
-      const defaultIfNoPersonal = initialLoad.current;
-      initialLoad.current = false;
+    const load = (targetView, defaultIfNoPersonal = false) => {
+      if (loadRequest.current === null) {
+        return;
+      }
+      loadRequest.current?.abort();
+      const request = new AbortController();
+      loadRequest.current = request;
       batch(() => {
         loading.value = true;
         message.value = null;
@@ -139,19 +145,19 @@ import { batch, useComputed, useSignal } from '@preact/signals';
         itemtype,
         view: targetView,
         default_if_no_personal: defaultIfNoPersonal ? 1 : 0
-      })
+      }, request.signal)
         .then((result) => {
+          if (request.signal.aborted) {
+            return;
+          }
           if (!result.success) {
             message.value = { type: 'danger', text: result.message || 'Error' };
             return;
           }
-          const effectiveView = result.view || targetView;
           const selectedList = getSelectedList(result.selected || [], result.locked || []);
           batch(() => {
             data.value = result;
-            if (targetView !== effectiveView) {
-              view.value = effectiveView;
-            }
+            view.value = result.view || targetView;
             selected.value = selectedList;
             available.value = result.available || [];
             locked.value = result.locked || [];
@@ -160,16 +166,31 @@ import { batch, useComputed, useSignal } from '@preact/signals';
           });
         })
         .catch(() => {
-          message.value = { type: 'danger', text: 'Unable to load preferences.' };
+          if (!request.signal.aborted) {
+            message.value = { type: 'danger', text: 'Unable to load preferences.' };
+          }
         })
         .finally(() => {
-          loading.value = false;
+          if (!request.signal.aborted) {
+            loading.value = false;
+          }
         });
     };
 
     useEffect(() => {
-      load(view.value);
-    }, [view.value, itemtype]);
+      loadRequest.current = undefined;
+      load(initialView, true);
+      return () => {
+        loadRequest.current?.abort();
+        loadRequest.current = null;
+      };
+    }, [initialView, itemtype]);
+
+    const handleViewChange = (targetView) => {
+      if (!saving.value && (loading.value || targetView !== view.value)) {
+        load(targetView);
+      }
+    };
 
     useEffect(() => {
             const currentData = data.value;
@@ -210,10 +231,10 @@ import { batch, useComputed, useSignal } from '@preact/signals';
 
             gridApi.current = window.GridStack.init({
                 column: 1,
-                cellHeight: 44,
+                cellHeight: 42,
                 float: false,
                 disableOneColumnMode: true,
-                margin: 6,
+                margin: 3,
                 layout: 'list',
                 draggable: {
                     handle: '.grid-stack-item-content',
@@ -346,34 +367,52 @@ import { batch, useComputed, useSignal } from '@preact/signals';
 
     const showEditor = !(view.value === 'personal' && !data.value.has_personal);
 
+    const groupOf = (id) => {
+      const option = available.value.find((item) => Number(item.id) === Number(id));
+      return option && option.group ? option.group : '';
+    };
+    const seenLabels = new Set();
+    const duplicateLabels = new Set();
+    selected.value.forEach((id) => {
+      const label = labels.value[id] || id;
+      if (seenLabels.has(label)) {
+        duplicateLabels.add(label);
+      }
+      seenLabels.add(label);
+    });
+
     return (
       <div class="display-preferences">
         {data.value.can_personal || data.value.can_global ? (
-          <div class="d-flex flex-wrap gap-2 mb-3">
-            {data.value.can_personal ? (
-              <button
-                type="button"
-                class={'btn btn-sm ' + (view.value === 'personal' ? 'btn-primary' : 'btn-outline-primary')}
-                onClick={() => { view.value = 'personal'; }}
-              >
-                {window.__('Personal View')}
-              </button>
-            ) : ''}
-            {data.value.can_global ? (
-              <button
-                type="button"
-                class={'btn btn-sm ' + (view.value === 'global' ? 'btn-primary' : 'btn-outline-primary')}
-                onClick={() => { view.value = 'global'; }}
-              >
-                {window.__('Global View')}
-              </button>
-            ) : ''}
+          <div class="dp-toolbar">
+            <div class="btn-group dp-views" role="group">
+              {data.value.can_personal ? (
+                <button
+                  type="button"
+                  class={'btn' + (view.value === 'personal' ? ' active' : '')}
+                  aria-pressed={view.value === 'personal'}
+                  onClick={() => handleViewChange('personal')}
+                >
+                  {window.__('Personal View')}
+                </button>
+              ) : ''}
+              {data.value.can_global ? (
+                <button
+                  type="button"
+                  class={'btn' + (view.value === 'global' ? ' active' : '')}
+                  aria-pressed={view.value === 'global'}
+                  onClick={() => handleViewChange('global')}
+                >
+                  {window.__('Global View')}
+                </button>
+              ) : ''}
+            </div>
             {view.value === 'personal' && data.value.has_personal ? (
               <button
                 type="button"
-                class="btn btn-sm btn-outline-danger"
+                class="dp-delete"
                 onClick={handleDeletePersonal}
-                disabled={saving.value}
+                disabled={saving.value || loading.value}
               >
                 {window.__('Delete personal view')}
               </button>
@@ -382,18 +421,16 @@ import { batch, useComputed, useSignal } from '@preact/signals';
         ) : ''}
 
         {view.value === 'personal' && !data.value.has_personal ? (
-          <div class="alert alert-info">
-            <div class="d-flex justify-content-between align-items-center">
-              <div>{window.__('No personal criteria. Create personal parameters?')}</div>
-              <button
-                type="button"
-                class="btn btn-sm btn-secondary"
-                onClick={handleActivatePersonal}
-                disabled={saving.value}
-              >
-                {window.__('Create')}
-              </button>
-            </div>
+          <div class="dp-empty">
+            <p>{window.__('No personal criteria. Create personal parameters?')}</p>
+            <button
+              type="button"
+              class="btn btn-primary"
+              onClick={handleActivatePersonal}
+              disabled={saving.value || loading.value}
+            >
+              {window.__('Create')}
+            </button>
           </div>
         ) : ''}
 
@@ -401,94 +438,83 @@ import { batch, useComputed, useSignal } from '@preact/signals';
 
         {showEditor ? (
           <div>
-            <div class="row">
-              <div class="col-12">
-                <div class="card no-shadow">
-                  <div class="card-header">{window.__('Selected columns')}</div>
-                  <div class="card-body">
-                    <div class="grid-stack" ref={gridRef}>
-                      {selected.value.map((id, index) => {
-                        const label = labels.value[id] || id;
-                        const isLocked = locked.value.includes(id);
-                        const isNoRemove = noremove.value.includes(id);
+            <div class="dp-head">
+              {window.__('Selected columns')}
+              <span class="dp-count">{selected.value.length}</span>
+            </div>
+            <div class="grid-stack dp-columns" ref={gridRef}>
+              {selected.value.map((id, index) => {
+                const label = labels.value[id] || id;
+                const isLocked = locked.value.includes(id);
+                const isNoRemove = noremove.value.includes(id);
+                // same label twice (e.g. "Name" of the item and of its OS): show the option group
+                const group = duplicateLabels.has(label) ? groupOf(id) : '';
 
-                        return (
-                          <div
-                            key={id}
-                            class="grid-stack-item"
-                            data-column-id={id}
-                            data-locked={isLocked}
-                            gs-x="0"
-                            gs-y={index}
-                            gs-w="1"
-                            gs-h="1"
-                          >
-                            <div class="grid-stack-item-content d-flex align-items-center justify-content-between">
-                              <div class="d-flex align-items-center">
-                                <i class="fas fa-grip-lines me-2"></i>
-                                <span>{label}</span>
-                              </div>
-                              {isLocked ? (
-                                <button type="button" class="btn btn-sm btn-link text-secondary" disabled>
-                                  <i class="fas fa-lock"></i>
-                                </button>
-                              ) : (
-                                isNoRemove ? (
-                                  <span class="badge bg-secondary">{window.__('Required')}</span>
-                                ) : (
-                                  <button type="button" class="btn btn-sm btn-link text-danger" onClick={() => handleRemove(id)}>
-                                    <i class="fas fa-times"></i>
-                                  </button>
-                                )
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
+                return (
+                  <div
+                    key={id}
+                    class="grid-stack-item"
+                    data-column-id={id}
+                    data-locked={isLocked}
+                    gs-x="0"
+                    gs-y={index}
+                    gs-w="1"
+                    gs-h="1"
+                  >
+                    <div class={'grid-stack-item-content dp-row' + (isLocked ? ' is-locked' : '')}>
+                      <i class="fas fa-grip-vertical dp-grip" aria-hidden="true"></i>
+                      <span class="dp-label">
+                        {label}
+                        {group ? <span class="dp-group">{group}</span> : ''}
+                      </span>
+                      {isLocked ? (
+                        <span class="dp-lock"><i class="fas fa-lock" aria-hidden="true"></i></span>
+                      ) : (
+                        isNoRemove ? (
+                          <span class="dp-required">{window.__('Required')}</span>
+                        ) : (
+                          <button type="button" class="dp-remove" aria-label={window.__('Delete')} title={window.__('Delete')} onClick={() => handleRemove(id)}>
+                            <i class="fas fa-times" aria-hidden="true"></i>
+                          </button>
+                        )
+                      )}
                     </div>
                   </div>
-                  <div class="card-footer">
-                    <div class="row align-items-center g-2">
-                      <div class="col-auto">
-                        <select
-                          class="form-select"
-                          value={selectedColumnToAdd.value}
-                          onChange={(e) => { selectedColumnToAdd.value = e.target.value; }}
-                          disabled={!canAdd}
-                        >
-                          <option value="">{window.__('Choose a column')}</option>
-                          {groupAvailable(addable.value).map(([group, items]) => {
-                            if (!group) {
-                              return items.map((item) => <option key={item.id} value={item.id}>{item.name}</option>);
-                            }
-                            return (
-                              <optgroup key={group} label={group}>
-                                {items.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                              </optgroup>
-                            );
-                          })}
-                        </select>
-                      </div>
-                      <div class="col-auto">
-                        <button
-                          type="button"
-                          class="btn btn-primary"
-                          onClick={handleAdd}
-                          disabled={!canAdd || !selectedColumnToAdd.value}
-                        >
-                          <i class="fas fa-plus"></i>
-                        </button>
-                      </div>
-                    </div>
-                    <div class="text-muted mt-2">
-                      {window.__('Drag to reorder columns. Locked columns cannot be removed.')}
-                    </div>
-                  </div>
-                </div>
-              </div>
+                );
+              })}
+            </div>
+            <div class="input-group dp-add">
+              <select
+                class="form-select"
+                value={selectedColumnToAdd.value}
+                onChange={(e) => { selectedColumnToAdd.value = e.target.value; }}
+                disabled={!canAdd}
+                aria-label={window.__('Choose a column')}
+              >
+                <option value="">{window.__('Choose a column')}</option>
+                {groupAvailable(addable.value).map(([group, items]) => {
+                  if (!group) {
+                    return items.map((item) => <option key={item.id} value={item.id}>{item.name}</option>);
+                  }
+                  return (
+                    <optgroup key={group} label={group}>
+                      {items.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                    </optgroup>
+                  );
+                })}
+              </select>
+              <button
+                type="button"
+                class="btn btn-primary"
+                onClick={handleAdd}
+                disabled={!canAdd || !selectedColumnToAdd.value}
+                aria-label={window.__('Add')}
+              >
+                <i class="fas fa-plus" aria-hidden="true"></i>
+              </button>
             </div>
             <div class="d-none" id="display-preferences-save-hook">
-              <button type="button" onClick={handleSave} disabled={saving.value}>{window.__('Save')}</button>
+              <button type="button" onClick={handleSave} disabled={saving.value || loading.value}>{window.__('Save')}</button>
             </div>
           </div>
         ) : ''}
@@ -515,14 +541,14 @@ import { batch, useComputed, useSignal } from '@preact/signals';
     );
   };
 
-  const renderModalContent = (itemtype, initialView, key) => {
+  const renderModalContent = (itemtype, initialView) => {
     const content = document.getElementById('display-preferences-modal-content');
     if (!content) {
       return;
     }
+    render(null, content);
     render(
       <DisplayPreferencesApp
-        key={key}
         itemtype={itemtype}
         initialView={initialView}
         onSaved={() => window.location.reload()}
@@ -540,18 +566,17 @@ import { batch, useComputed, useSignal } from '@preact/signals';
     if (title) {
       title.textContent = window.__('Select default items to show');
     }
-    openCounter += 1;
-    const renderKey = `${itemtype}-${openCounter}`;
+    const renderContent = () => renderModalContent(itemtype, 'personal');
     const instance = window.bootstrap ? window.bootstrap.Modal.getOrCreateInstance(modal) : null;
     if (instance) {
-      modal.addEventListener('shown.bs.modal', () => {
-        renderModalContent(itemtype, 'personal', renderKey);
-      }, { once: true });
+      modal.addEventListener('show.bs.modal', renderContent, { once: true });
       instance.show();
+      // Bootstrap ignores show() while the modal is open or transitioning.
+      modal.removeEventListener('show.bs.modal', renderContent);
     } else {
       modal.classList.add('show');
       modal.style.display = 'block';
-      renderModalContent(itemtype, 'personal', renderKey);
+      renderContent();
     }
 
     const saveButton = document.getElementById('display-preferences-save');

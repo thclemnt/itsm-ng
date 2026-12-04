@@ -1771,9 +1771,6 @@ class Search
         Html::showMassiveActions($massiveactionparams);
         $can_edit_columns = Session::haveRight(DisplayPreference::$rightname, DisplayPreference::PERSONAL)
             || Session::haveRight(DisplayPreference::$rightname, DisplayPreference::GENERAL);
-        if ($can_edit_columns) {
-            Html::requireJs('displaypreferences');
-        }
 
         $export_params = [
             'item_type' => $data['itemtype'],
