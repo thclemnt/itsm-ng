@@ -23,16 +23,16 @@
 	</div>
 	{# item forms (add / update) get a sticky action bar #}
 	{% set item_form = form.buttons|default([])|filter(b => b.name is defined and b.name in ['add', 'update'])|length > 0 %}
-	<div class="{{ item_form ? 'form-footer' : 'd-flex justify-content-around mb-3' }}">
+	<div class="form-actions {{ item_form ? 'form-footer' : 'd-flex justify-content-around mb-3' }}">
 		<input type="hidden" name="_glpi_csrf_token" value="{{csrf_token}}"/>
 		{% if not form.buttons %}
 			<button type="submit" aria-label="{{"Send"|trans}}" class='btn btn-primary'>{{"Send"|trans}}</button>
 		{% endif %}
 		{% for button in form.buttons %}
 			{% if button|length > 0 %}
-				<button {% for attr, val in button %} {{attr}}='{{val}}' {% endfor %} aria-label="{{ val }}">
+				<button {% for attr, val in button %} {{attr}}='{{val}}' {% endfor %} aria-label="{{ button.value|striptags|trim }}">
 					{% if button.icon %}
-						<i class='{{button.icon}} mx-2' aria-hidden="true"></i>
+						<i class='{{button.icon}}' aria-hidden="true"></i>
 					{% endif %}
 					{{button.value|raw}}
 				</button>

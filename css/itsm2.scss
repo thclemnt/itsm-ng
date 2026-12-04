@@ -2473,6 +2473,24 @@ body.login-page {
     }
 }
 
+// footer buttons of templates/form.twig: PHP passes margins (mb-3...) meant for the old layout
+.form-actions > .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: var(--ui-h);
+    margin: 0 !important;
+    padding: 0 16px;
+    font-size: 13.5px;
+    font-weight: 600;
+    border-radius: var(--ui-radius-sm) !important;
+
+    > i {
+        font-size: 12px;
+    }
+}
+
 // .form-section .form-control,
 // .form-section .form-select {
 //     width: 100%;
