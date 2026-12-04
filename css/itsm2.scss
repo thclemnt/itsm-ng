@@ -3365,6 +3365,28 @@ button[name=submit].btn-secondary {
     border-radius: var(--ui-radius) !important;
 }
 
+// "nothing here" notices: the palette's neutral surface, not bootstrap's cyan
+.alert.alert-info {
+    --bs-alert-color: var(--ui-muted);
+    --bs-alert-bg: var(--ui-surface);
+    --bs-alert-border-color: var(--ui-border);
+    --bs-alert-link-color: var(--ui-text);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    font-size: 13.5px;
+    line-height: 1.45;
+    border-radius: var(--ui-radius);
+
+    &::before {
+        flex: none;
+        font: 900 13px "Font Awesome 5 Free";
+        content: "\f05a";
+        color: var(--ui-faint);
+    }
+}
+
 // Html::displayTitle
 .title-notice {
     display: flex;

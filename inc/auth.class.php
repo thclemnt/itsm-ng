@@ -1496,7 +1496,7 @@ class Auth extends CommonGLPI
                         'class' => 'btn btn-primary', 'icon' => 'fas fa-sync',
                     ]],
                     'content' => [[
-                        'visible' => false, 'attributes' => ['hidden' => 'hidden'],
+                        'visible' => false,
                         'inputs' => [['type' => 'hidden', 'name' => 'id', 'value' => $user->getID()]],
                     ]],
                 ]);

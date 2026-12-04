@@ -7935,7 +7935,6 @@ abstract class CommonITILObject extends CommonDBTM
             ]],
             'content' => [[
                 'visible' => false,
-                'attributes' => ['hidden' => 'hidden'],
                 'inputs' => $inputs,
             ]],
         ]);

@@ -5,6 +5,13 @@
         {{preItemFormHtml|raw}}
     </div>
 	{% for key, bloc in form.content  %}
+		{% set fields = bloc.inputs|default([])|filter(input => input|length > 0 and (input.type is not defined or input.type != 'hidden')) %}
+		{% if fields|length == 0 and bloc.attributes.id is not defined %}
+			{# nothing to show: keep the hidden inputs, draw no section #}
+			{% for title, input in bloc.inputs %}
+				{{ wrappedInput(title, input, root_doc) }}
+			{% endfor %}
+		{% else %}
 		<div class="form-section" {% for name, value in bloc.attributes %} {{name}}="{{value}}" {% endfor %}>
 			{% if bloc.visible %}
 				<h2 class="form-section-header">{{key|raw}}</h2>
@@ -17,6 +24,7 @@
 				</div>
 			</div>
 		</div>
+		{% endif %}
 	{% endfor %}
 	<div>
 		{{additionnalHtml|raw}}

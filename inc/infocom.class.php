@@ -1222,7 +1222,6 @@ JS;
                         ]],
                         'content' => [[
                             'visible' => false,
-                            'attributes' => ['hidden' => 'hidden'],
                             'inputs' => [
                                 ['type' => 'hidden', 'name' => 'itemtype', 'value' => $item->getType()],
                                 ['type' => 'hidden', 'name' => 'items_id', 'value' => $dev_ID],

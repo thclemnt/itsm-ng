@@ -194,7 +194,6 @@ class Item_Disk extends CommonDBChild
            'content' => [
               [
                  'visible' => false,
-                 'attributes' => ['hidden' => 'hidden'],
                  'inputs' => [
                     $this->isNewID($ID) ? [
                        'type' => 'hidden',
