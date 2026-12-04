@@ -1845,6 +1845,7 @@ body.login-page {
 
             > .btn {
                 height: var(--ui-h-sm);
+                min-height: var(--ui-h-sm);
                 margin-left: -1px;
                 border-radius: 0 !important;
             }
@@ -3014,6 +3015,8 @@ select.form-select,
     display: flex;
     align-items: center;
     height: var(--ui-h) !important;
+    // the select2 bootstrap theme's own min-height (31px) beats compact mode's 30px
+    min-height: var(--ui-h) !important;
     padding-left: 0 !important;
     padding-right: 36px !important;
     background-image: var(--ui-select-chevron) !important;
