@@ -23,21 +23,21 @@
     --ui-h-lg: #{if($itsm-compact-mode, 32px, 38px)};
 
     // neutral content surfaces
-    --ui-bg: #f6f7f9;
+    --ui-bg: #f4f4f5;
     --ui-surface: #ffffff;
-    --ui-surface-2: #f6f7f9;
-    --ui-hover: #f2f4f7;
-    --ui-stripe: #fafbfc;
-    --ui-border: #e4e7ec;
-    --ui-border-soft: #eef0f3;
-    --ui-border-strong: #d0d5dd;
-    --ui-input-border: #d0d5dd;
-    --ui-thead-bg: #f9fafb;
-    --ui-thead-text: #475467;
-    --ui-text: #101828;
-    --ui-label: #344054;
-    --ui-muted: #667085;
-    --ui-faint: #98a2b3;
+    --ui-surface-2: #f4f4f5;
+    --ui-hover: #ececee;
+    --ui-stripe: #fafafa;
+    --ui-border: #e4e4e7;
+    --ui-border-soft: #ececee;
+    --ui-border-strong: #d4d4d8;
+    --ui-input-border: #d4d4d8;
+    --ui-thead-bg: #fafafa;
+    --ui-thead-text: #3f3f46;
+    --ui-text: #18181b;
+    --ui-label: #3f3f46;
+    --ui-muted: #52525b;
+    --ui-faint: #71717a;
     --ui-danger: #b42318;
 
     // accent and chrome come from the palette (css/colors.scss, overridable by the whitelabel plugin)
@@ -52,7 +52,7 @@
     --ui-nav-gap: #{if($itsm-compact-mode, 0px, 2px)};
 
     // timeline item tints
-    --ui-tl-followup-border: #d0d5dd;
+    --ui-tl-followup-border: #d4d4d8;
     --ui-tl-task-bg: #fffaeb;
     --ui-tl-task-border: #fedf89;
     --ui-tl-sol-bg: #eff8ff;
@@ -60,10 +60,10 @@
 
     --ui-radius: 10px;
     --ui-radius-sm: 6px;
-    --ui-shadow: 0 1px 2px rgba(16, 24, 40, .04);
-    --ui-shadow-pop: 0 16px 36px -10px rgba(16, 24, 40, .25);
-    --ui-select-chevron: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23475467' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
-    --ui-search-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2398a2b3' stroke-width='2.5'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E");
+    --ui-shadow: 0 1px 2px rgba(24, 24, 27, .04);
+    --ui-shadow-pop: 0 16px 36px -10px rgba(24, 24, 27, .25);
+    --ui-select-chevron: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%2352525b' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+    --ui-search-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2.5'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E");
 }
 
 body {
@@ -182,7 +182,7 @@ main {
         align-items: center;
 
         a {
-            color: var(--ui-muted) !important;
+            color: var(--ui-label) !important;
             font-weight: 500;
         }
     }
@@ -243,6 +243,7 @@ main {
     .icons_block i,
     .icons_block a {
         color: var(--ui-muted) !important;
+        opacity: 1;
     }
 
     .icons_block a:hover i {
@@ -1543,7 +1544,7 @@ body.login-page {
         border: 1px solid var(--ui-border);
         border-top: 0;
         border-radius: 0 0 14px 14px;
-        box-shadow: 0 12px 32px -12px rgba(16, 24, 40, .18);
+        box-shadow: 0 12px 32px -12px rgba(24, 24, 27, .18);
 
         form,
         p.login_input {
@@ -2058,7 +2059,7 @@ body.login-page {
 /******************************************************/
 /* dialogs (jQuery UI + bootstrap modals) */
 .ui-widget-overlay {
-    background: rgba(16, 24, 40, .45) !important;
+    background: rgba(24, 24, 27, .45) !important;
     opacity: 1 !important;
 }
 
@@ -2068,7 +2069,7 @@ body.login-page {
     overflow: hidden;
     border: 0 !important;
     border-radius: 14px !important;
-    box-shadow: 0 24px 48px -12px rgba(16, 24, 40, .25) !important;
+    box-shadow: 0 24px 48px -12px rgba(24, 24, 27, .25) !important;
 
     .ui-dialog-titlebar {
         width: 100%;
@@ -2164,7 +2165,7 @@ body.login-page {
 .modal-content {
     border: 0;
     border-radius: 14px;
-    box-shadow: 0 24px 48px -12px rgba(16, 24, 40, .25);
+    box-shadow: 0 24px 48px -12px rgba(24, 24, 27, .25);
 }
 
 .modal-header {
@@ -2463,7 +2464,7 @@ body.login-page {
     backdrop-filter: blur(6px);
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius);
-    box-shadow: 0 -4px 12px -8px rgba(16, 24, 40, .12);
+    box-shadow: 0 -4px 12px -8px rgba(24, 24, 27, .12);
 
     .btn-danger {
         order: -1;
@@ -3455,6 +3456,11 @@ ul[id^="options-for-"] {
     box-shadow: var(--ui-shadow);
 }
 
+// unsorted column arrows: zinc instead of bootstrap-table's #dcdcdc
+.bootstrap-table .fixed-table-container .table thead th .both {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 512' fill='%23a1a1aa'%3E%3Cpath d='m103.05877,41.4c9.37707,-12.5 24.60541,-12.5 33.98248,0l96.02113,128c6.90152,9.2 8.92696,22.9 5.17614,34.9s-12.45274,19.8 -22.20489,19.8l-192.04225,-0.1c-9.67713,0 -18.45406,-7.8 -22.20489,-19.8s-1.65036,-25.7 5.17614,-34.9l96.02113,-128l0.07501,0.1zm0,429.3l-96.02113,-128c-6.90152,-9.2 -8.92696,-22.9 -5.17614,-34.9s12.45274,-19.8 22.20489,-19.8l192.04225,0c9.67713,0 18.45406,7.8 22.20489,19.8s1.65036,25.7 -5.17614,34.9l-96.02113,128c-9.37707,12.5 -24.60541,12.5 -33.98248,0l-0.07501,0z'/%3E%3C/svg%3E");
+}
+
 // search lists wrap the container in the shell (js/table.jsx): one frame only
 .itsm-table-shell .fixed-table-container {
     border: 0 !important;
@@ -3801,7 +3807,7 @@ ul[id^="options-for-"] {
         display: none !important;
     }
 
-    li.followup i { color: #667085; }
+    li.followup i { color: #52525b; }
     li.task i { color: #f79009; }
     li.document i { color: #12b76a; }
     li.validation i,
@@ -4047,7 +4053,7 @@ ul.timeline_choices li[class] {
 
     &:hover {
         border-color: var(--ui-border-strong);
-        box-shadow: 0 4px 12px -6px rgba(16, 24, 40, .15);
+        box-shadow: 0 4px 12px -6px rgba(24, 24, 27, .15);
     }
 
     .gi {
@@ -4393,7 +4399,7 @@ ul.timeline_choices li[class] {
         &.fc-button-active {
             color: var(--ui-text) !important;
             background: var(--ui-surface) !important;
-            box-shadow: 0 1px 2px rgba(16, 24, 40, .12) !important;
+            box-shadow: 0 1px 2px rgba(24, 24, 27, .12) !important;
         }
     }
 }
