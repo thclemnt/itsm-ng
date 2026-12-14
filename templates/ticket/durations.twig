@@ -1,0 +1,11 @@
+<section class="ticket-durations">
+    <h2>{{ 'Duration'|trans }}</h2>
+    <dl>
+        {% for duration in durations %}
+            <div>
+                <dt><i class="fas fa-{{ duration.icon }}" aria-hidden="true"></i>{{ duration.label }}</dt>
+                <dd{% if duration.detail %} title="{{ duration.detail }}"{% endif %}>{{ duration.value ?? '—' }}</dd>
+            </div>
+        {% endfor %}
+    </dl>
+</section>

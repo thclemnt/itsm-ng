@@ -1,0 +1,37 @@
+<div class="ticket-statistics">
+    <section class="ticket-milestones">
+        <h2>{{ dates_title }}</h2>
+        <ol>
+            {% for event in events %}
+                <li>
+                    <i class="fas fa-{{ event.icon }}" aria-hidden="true"></i>
+                    <span>{{ event.label }}</span>
+                    <time datetime="{{ event.timestamp|date('c') }}">{{ event.estimated ? '≈ ' : '' }}{{ event.date }}</time>
+                </li>
+            {% endfor %}
+        </ol>
+    </section>
+    {% if targets %}
+        <section class="ticket-targets">
+            <h2>{{ targets_title }}</h2>
+            <ul>
+                {% for target in targets %}
+                    <li>
+                        <div>
+                            <strong>{{ target.label }}</strong>
+                            {% if target.agreement %}
+                                <a href="{{ target.agreement.url }}">{{ target.agreement.name }}</a>
+                            {% endif %}
+                        </div>
+                        <div class="target-result">
+                            <span class="target-date">{{ target.date }}</span>
+                            <span class="itil-status-label {{ target.tone }}">
+                                <i class="fas fa-{{ target.icon }}" aria-hidden="true"></i>{{ target.state }}
+                            </span>
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endif %}
+</div>

@@ -7602,105 +7602,124 @@ class Ticket extends CommonITILObject
 
     public function showStatsDates()
     {
-        $now                      = time();
-        $date_creation            = strtotime((string) $this->fields['date']);
-        $date_takeintoaccount     = $date_creation + $this->fields['takeintoaccount_delay_stat'];
-        if ($date_takeintoaccount == $date_creation) {
-            $date_takeintoaccount  = 0;
-        }
-        $internal_time_to_own     = strtotime($this->fields['internal_time_to_own'] ?? '');
-        $time_to_own              = strtotime($this->fields['time_to_own'] ?? '');
-        $internal_time_to_resolve = strtotime($this->fields['internal_time_to_resolve'] ?? '');
-        $time_to_resolve          = strtotime($this->fields['time_to_resolve'] ?? '');
-        $solvedate                = strtotime($this->fields['solvedate'] ?? '');
-        $closedate                = strtotime($this->fields['closedate'] ?? '');
-        $goal_takeintoaccount     = ($date_takeintoaccount > 0 ? $date_takeintoaccount : $now);
-        $goal_solvedate           = ($solvedate > 0 ? $solvedate : $now);
-
-        $sla = new SLA();
-        $ola = new OLA();
-        $sla_tto_link =
-           $sla_ttr_link =
-           $ola_tto_link =
-           $ola_ttr_link = "";
-
-        if ($sla->getFromDB($this->fields['slas_id_tto'])) {
-            $sla_tto_link = "<a href='" . $sla->getLinkURL() . "'>
-                          <i class='fas fa-stopwatch slt' title='" . $sla->getName() . "'></i></a>";
-        }
-        if ($sla->getFromDB($this->fields['slas_id_ttr'])) {
-            $sla_ttr_link = "<a href='" . $sla->getLinkURL() . "'>
-                          <i class='fas fa-stopwatch slt' title='" . $sla->getName() . "'></i></a>";
-        }
-        if ($ola->getFromDB($this->fields['olas_id_tto'])) {
-            $ola_tto_link = "<a href='" . $ola->getLinkURL() . "'>
-                          <i class='fas fa-stopwatch slt' title='" . $ola->getName() . "'></i></a>";
-        }
-        if ($ola->getFromDB($this->fields['olas_id_ttr'])) {
-            $ola_ttr_link = "<a href='" . $ola->getLinkURL() . "'>
-                          <i class='fas fa-stopwatch slt' title='" . $ola->getName() . "'></i></a>";
+        $now = time();
+        $opened = strtotime($this->fields['date'] ?? '');
+        $solved = strtotime($this->fields['solvedate'] ?? '');
+        $closed = strtotime($this->fields['closedate'] ?? '');
+        $delay = (int) ($this->fields['takeintoaccount_delay_stat'] ?? 0);
+        $owned = null;
+        if ($opened > 0 && $delay > 0) {
+            // Only a duration is recorded. Reconstruct the estimate in working hours
+            // when the ticket uses a calendar, as in computeTakeIntoAccountDelayStat().
+            $calendarId = $this->getCalendar();
+            $calendar = new Calendar();
+            if ($calendarId > 0 && $calendar->getFromDB($calendarId)) {
+                $end = $calendar->computeEndDate($this->fields['date'], $delay);
+                $owned = $end ? strtotime($end) : null;
+            } else {
+                $owned = $opened + $delay;
+            }
         }
 
-        $dates = [
-           $date_creation . '_date_creation' => [
-              'timestamp' => $date_creation,
-              'label'     => __('Opening date'),
-              'class'     => 'creation'
-           ],
-           $date_takeintoaccount . '_date_takeintoaccount' => [
-              'timestamp' => $date_takeintoaccount,
-              'label'     => __('Take into account'),
-              'class'     => 'checked'
-           ],
-           $internal_time_to_own . '_internal_time_to_own' => [
-              'timestamp' => $internal_time_to_own,
-              'label'     => __('Internal time to own') . " " . $ola_tto_link,
-              'class'     => ($internal_time_to_own < $goal_takeintoaccount
-                 ? 'passed' : '') . " " .
-                 ($date_takeintoaccount != ''
-                    ? 'checked' : ''),
-           ],
-           $time_to_own . '_time_to_own' => [
-              'timestamp' => $time_to_own,
-              'label'     => __('Time to own') . " " . $sla_tto_link,
-              'class'     => ($time_to_own < $goal_takeintoaccount
-                 ? 'passed' : '') . " " .
-                 ($date_takeintoaccount != ''
-                    ? 'checked' : ''),
-           ],
-           $internal_time_to_resolve . '_internal_time_to_resolve' => [
-              'timestamp' => $internal_time_to_resolve,
-              'label'     => __('Internal time to resolve') . " " . $ola_ttr_link,
-              'class'     => ($internal_time_to_resolve < $goal_solvedate
-                 ? 'passed' : '') . " " .
-                 ($solvedate != ''
-                    ? 'checked' : '')
-           ],
-           $time_to_resolve . '_time_to_resolve' => [
-              'timestamp' => $time_to_resolve,
-              'label'     => __('Time to resolve') . " " . $sla_ttr_link,
-              'class'     => ($time_to_resolve < $goal_solvedate
-                 ? 'passed' : '') . " " .
-                 ($solvedate != ''
-                    ? 'checked' : '')
-           ],
-           $solvedate . '_solvedate' => [
-              'timestamp' => $solvedate,
-              'label'     => __('Resolution date'),
-              'class'     => 'checked'
-           ],
-           $closedate . '_closedate' => [
-              'timestamp' => $closedate,
-              'label'     => __('Closing date'),
-              'class'     => 'end'
-           ]
-        ];
+        $events = [];
+        foreach ([
+            [$opened, __('Opening date'), 'plus', false],
+            [$owned, __('Take into account'), 'user-check', true],
+            [$solved, __('Resolution date'), 'check', false],
+            [$closed, __('Closing date'), 'flag-checkered', false],
+            [$closed > 0 ? null : $now, __('Now'), 'clock', false],
+        ] as [$timestamp, $label, $icon, $estimated]) {
+            if ($timestamp > 0) {
+                $events[] = [
+                    'timestamp' => $timestamp,
+                    'date' => Html::convDateTime(date('Y-m-d H:i:s', $timestamp)),
+                    'label' => $label,
+                    'icon' => $icon,
+                    'estimated' => $estimated,
+                ];
+            }
+        }
+        usort($events, static fn($a, $b) => $a['timestamp'] <=> $b['timestamp']);
 
-        Html::showDatesTimelineGraph([
-           'title'   => _n('Date', 'Dates', Session::getPluralNumber()),
-           'dates'   => $dates,
-           'add_now' => $this->getField('closedate') == ""
+        $targets = [];
+        $pending = $this->fields['status'] == ($_SESSION['WAITING'] ?? self::WAITING);
+        foreach ([
+            ['time_to_own', __('Time to own'), SLA::class, 'slas_id_tto', $owned],
+            ['time_to_resolve', __('Time to resolve'), SLA::class, 'slas_id_ttr', $solved],
+            ['internal_time_to_own', __('Internal time to own'), OLA::class, 'olas_id_tto', $owned],
+            ['internal_time_to_resolve', __('Internal time to resolve'), OLA::class, 'olas_id_ttr', $solved],
+        ] as [$field, $label, $type, $linkField, $completed]) {
+            $deadline = strtotime($this->fields[$field] ?? '');
+            if ($deadline <= 0) {
+                continue;
+            }
+
+            $agreement = null;
+            if (!empty($this->fields[$linkField])) {
+                $level = new $type();
+                if ($level->getFromDB($this->fields[$linkField])) {
+                    $agreement = ['name' => $level->getName(), 'url' => $level->getLinkURL()];
+                }
+            }
+
+            [$state, $tone, $icon] = match (true) {
+                !$completed && $pending => [__('Pending'), 'pending', 'pause'],
+                ($completed ?: $now) > $deadline => [__('Late'), 'negative', 'exclamation-triangle'],
+                (bool) $completed => [__('Done'), 'positive', 'check'],
+                default => [__('Active'), 'active', 'clock'],
+            };
+            $targets[] = [
+                'label' => $label,
+                'date' => Html::convDateTime($this->fields[$field]),
+                'agreement' => $agreement,
+                'state' => $state,
+                'tone' => $tone,
+                'icon' => $icon,
+            ];
+        }
+
+        renderTwigTemplate('ticket/statistics.twig', [
+            'events' => $events,
+            'targets' => $targets,
+            'dates_title' => _n('Date', 'Dates', Session::getPluralNumber()),
+            'targets_title' => _n('Service level', 'Service levels', Session::getPluralNumber()),
         ]);
+    }
+
+    public function showStatsTimes()
+    {
+        $closed = in_array($this->fields['status'], $this->getClosedStatusArray());
+        $solved = $closed || in_array($this->fields['status'], $this->getSolvedStatusArray());
+        $durations = [];
+        // Wall-clock time includes pending periods and time outside the working calendar.
+        $opened = strtotime($this->fields['date'] ?? '');
+        $end = $closed ? strtotime($this->fields['closedate'] ?? '') : time();
+        if ($opened > 0 && $end >= $opened) {
+            $durations[] = [
+                'label' => __('Total duration'),
+                'icon' => 'clock',
+                'value' => Html::formatShortDuration($end - $opened),
+                'detail' => Html::convDateTime($this->fields['date']) . ' → ' . Html::convDateTime(date('Y-m-d H:i:s', $end)),
+            ];
+        }
+        foreach ([
+            ['takeintoaccount_delay_stat', __('Take into account'), 'user-check', true],
+            ['solve_delay_stat', __('Resolution'), 'check', $solved],
+            ['close_delay_stat', __('Closure'), 'flag-checkered', $closed],
+            ['waiting_duration', __('Pending'), 'pause', true],
+        ] as [$field, $label, $icon, $visible]) {
+            if (!$visible) {
+                continue;
+            }
+            $seconds = (int) ($this->fields[$field] ?? 0);
+            $durations[] = [
+                'label' => $label,
+                'icon' => $icon,
+                'value' => $seconds > 0 ? Html::formatShortDuration($seconds) : null,
+                'detail' => $seconds > 0 ? Html::timestampToString($seconds, true, false) : null,
+            ];
+        }
+        renderTwigTemplate('ticket/durations.twig', ['durations' => $durations]);
     }
 
     /**
