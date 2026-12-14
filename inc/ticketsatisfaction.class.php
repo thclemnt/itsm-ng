@@ -254,10 +254,11 @@ class TicketSatisfaction extends CommonDBTM
             $value = 5;
         }
 
-        $out = "<div class='rateit' data-rateit-value='$value' data-rateit-ispreset='true'
-               data-rateit-readonly='true'></div>";
-
-        return $out;
+        $value = (float) $value;
+        $percent = $value * 20;
+        $label = __s('Satisfaction') . " $value/5";
+        return "<span class='cell-rating' role='img' aria-label='$label' title='$label' style='--rating: $percent%'>"
+            . "<span aria-hidden='true'>★★★★★</span></span>";
     }
 
 

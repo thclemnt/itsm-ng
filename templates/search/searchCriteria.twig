@@ -11,8 +11,6 @@
     </span>
 {% else %}
     <li class="search-rule {{meta is defined ? 'metacriteria' : 'normalcriteria'}} {{addclass}}" id="{{rowid}}">
-        <input type="hidden" name="is_deleted" value="{{is_deleted}}">
-        <input type="hidden" name="as_map" value="{{as_map}}">
         <div class="input-group search-rule-row" data-search-container="{{spanid}}">
             <i class="far fa-minus-square remove-search-criteria input-group-text"
                 role="button"

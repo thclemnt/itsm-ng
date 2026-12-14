@@ -32,6 +32,7 @@
  */
 
 use Glpi\Event;
+use itsmng\TableCell;
 
 if (!defined('GLPI_ROOT')) {
     die("Sorry. You can't access this file directly");
@@ -2980,7 +2981,7 @@ class Ticket extends CommonITILObject
            'datatype'           => 'date',
            'maybefuture'        => true,
            'massiveaction'      => false,
-           'additionalfields'   => ['status']
+           'additionalfields'   => ['status', 'takeintoaccount_delay_stat']
         ];
 
         $tab[] = [
@@ -3042,7 +3043,7 @@ class Ticket extends CommonITILObject
            'datatype'           => 'date',
            'maybefuture'        => true,
            'massiveaction'      => false,
-           'additionalfields'   => ['status']
+           'additionalfields'   => ['status', 'takeintoaccount_delay_stat']
         ];
 
         $tab[] = [
@@ -6262,11 +6263,7 @@ class Ticket extends CommonITILObject
                     if (isset($highlightColors[$job->fields['requesttypes_id'] ?? 0])) {
                         $newValue['_ticketHighlight'] = $highlightColors[$job->fields['requesttypes_id']];
                     }
-                    $bgcolor = $_SESSION["glpipriority_" . $job->fields["priority"]];
-                    $name    = sprintf(__('%1$s: %2$s'), __('ID'), $job->fields["id"]);
-                    $newValue[] = "<div class='priority_block' style='border-color: $bgcolor'>
-                                 <span style='background: $bgcolor'></span>&nbsp;$name
-                              </div>";
+                    $newValue[] = TableCell::identifier($job->fields['id'], $job->fields['priority']);
 
                     $requesterCell = '';
                     if (
@@ -6277,7 +6274,7 @@ class Ticket extends CommonITILObject
                         foreach ($job->users[CommonITILActor::REQUESTER] as $d) {
                             if ($d["users_id"] > 0) {
                                 $userdata = getUserName($d["users_id"], 2);
-                                $name     = "<span class='b'>" . $userdata['name'] . "</span>";
+                                $name = TableCell::actor($userdata['name']);
                                 $name     = sprintf(
                                     __('%1$s %2$s'),
                                     $name,
@@ -6832,15 +6829,10 @@ class Ticket extends CommonITILObject
         $job  = new self();
         $rand = mt_rand();
         if ($job->getFromDBwithData($ID, 0)) {
-            $bgcolor = $_SESSION["glpipriority_" . $job->fields["priority"]];
-            $name    = sprintf(__('%1$s: %2$s'), __('ID'), $job->fields["id"]);
+            $name = TableCell::identifier($job->fields['id'], $job->fields['priority']);
             // $rand    = mt_rand();
             echo "<tr class='tab_bg_2'>";
-            echo "<td>
-            <div class='priority_block' style='border-color: $bgcolor'>
-               <span style='background: $bgcolor'></span>&nbsp;$name
-            </div>
-         </td>";
+            echo "<td>$name</td>";
             echo "<td>";
 
             if (
@@ -6850,7 +6842,7 @@ class Ticket extends CommonITILObject
                 foreach ($job->users[CommonITILActor::REQUESTER] as $d) {
                     if ($d["users_id"] > 0) {
                         $userdata = getUserName($d["users_id"], 2);
-                        $name     = "<span class='b'>" . $userdata['name'] . "</span>";
+                        $name = TableCell::actor($userdata['name']);
                         $name     = sprintf(
                             __('%1$s %2$s'),
                             $name,

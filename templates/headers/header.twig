@@ -27,10 +27,10 @@
 			{% if main_menu.args.access == 'central' %}
 				<div id="searchbar">
 					<form aria-label="{{"Search"|trans}}" role="search" method="get" action="{{root_doc}}/front/search.php">
-						<button type="button" id="search-icon" class="btn btn-link" aria-label="{{'Search'|trans}}">
+						<button type="button" id="search-icon" aria-controls="search-input" aria-expanded="false" aria-label="{{'Search'|trans}}">
 							<i class="fa fa-search" title="{{"Search"|trans}}"></i>
 						</button>
-						<input type="search" name="globalsearch" aria-label="Valider" placeholder="{{"Search"|trans}}..." id="search-input">
+						<input type="search" name="globalsearch" aria-label="{{'Search'|trans}}" placeholder="{{"Search"|trans}}..." id="search-input">
 					</form>
 				</div>
 
@@ -113,7 +113,7 @@
 		<div id="main-test" class="{{menu_position}}" data-root="{{root_doc}}">
             {% include main_menu.path with main_menu.args %}
 			<div class="main-container flex-grow-1">
-				<div id="subheader" class="d-flex justify-content-between items-center p-2">
+				<div id="subheader" class="d-flex justify-content-between align-items-center p-2">
 					{% include "headers/utils/breadcrumb.twig" with { 'items': breadcrumb_items } %}
 					<div class="d-flex flex-row-reverse align-items-center justify-content-evenly">
 						{{profileSelect|raw}}
@@ -123,29 +123,34 @@
 				<main role='main' id='page'>
 
 
+{% if main_menu.args.access == 'central' %}
 <script>
-	document.getElementById('search-icon').addEventListener('click', function() {
-		const searchBar = document.getElementById('searchbar');
-		const searchInput = document.getElementById('search-input');
+(() => {
+    const bar = document.getElementById('searchbar');
+    const input = document.getElementById('search-input');
+    const button = document.getElementById('search-icon');
 
-		if (searchBar.classList.contains('expanded')) {
-			searchInput.blur();
-			searchBar.classList.remove('expanded');
-		} else {
-			searchBar.classList.add('expanded');
-			searchInput.focus();
-		}
-	});
+    function setExpanded(expanded) {
+        bar.classList.toggle('expanded', expanded);
+        button.setAttribute('aria-expanded', String(expanded));
+        if (expanded) {
+            input.focus();
+        }
+    }
 
-	document.addEventListener('click', function(event) {
-		const searchBar = document.getElementById('searchbar');
-		const searchInput = document.getElementById('search-input');
-		const searchIcon = document.getElementById('search-icon');
-
-		if (!searchBar.contains(event.target) && !searchIcon.contains(event.target)) {
-			searchBar.classList.remove('expanded');
-			searchInput.blur();
-		}
-	});
-
+    button.addEventListener('click', () => setExpanded(!bar.classList.contains('expanded')));
+    bar.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && bar.classList.contains('expanded')) {
+            event.preventDefault();
+            setExpanded(false);
+            button.focus();
+        }
+    });
+    document.addEventListener('click', (event) => {
+        if (!bar.contains(event.target) && bar.classList.contains('expanded')) {
+            setExpanded(false);
+        }
+    });
+})();
 </script>
+{% endif %}

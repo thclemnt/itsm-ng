@@ -37,6 +37,7 @@ if (!defined('GLPI_ROOT')) {
 
 use Glpi\CalDAV\Contracts\CalDAVCompatibleItemInterface;
 use Glpi\CalDAV\Traits\VobjectConverterTrait;
+use itsmng\TableCell;
 use itsmng\Timezone;
 use Sabre\VObject\Component\VCalendar;
 
@@ -2210,10 +2211,7 @@ abstract class CommonITILTask extends CommonDBTM implements CalDAVCompatibleItem
                         $tab_name = "ProblemTask";
                     }
 
-                    $bgcolor = $_SESSION["glpipriority_" . $item_link->fields["priority"]];
-                    $name    = sprintf(__('%1$s: %2$s'), __('ID'), $job->fields["id"]);
-                    $newValue[] = "<div class='priority_block' style='border-color: $bgcolor'>
-                  <span style='background: $bgcolor'></span>&nbsp;$name</div>";
+                    $newValue[] = TableCell::identifier($job->fields['id'], $item_link->fields['priority']);
                     $newValue[] = $item_link->fields['name'];
 
                     $link = "<a href='" . $item_link->getFormURLWithID($item_link->fields["id"]);
@@ -2266,14 +2264,9 @@ abstract class CommonITILTask extends CommonDBTM implements CalDAVCompatibleItem
                 $tab_name = "ProblemTask";
             }
 
-            $bgcolor = $_SESSION["glpipriority_" . $item_link->fields["priority"]];
-            $name    = sprintf(__('%1$s: %2$s'), __('ID'), $job->fields["id"]);
+            $name = TableCell::identifier($job->fields['id'], $item_link->fields['priority']);
             echo "<tr class='tab_bg_2'>";
-            echo "<td>
-            <div class='priority_block' style='border-color: $bgcolor'>
-               <span style='background: $bgcolor'></span>&nbsp;$name
-            </div>
-         </td>";
+            echo "<td>$name</td>";
 
             echo "<td>";
             echo $item_link->fields['name'];

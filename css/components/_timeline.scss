@@ -1,0 +1,357 @@
+// "add" bar: underline tabs, the open form is marked .active
+.timeline_choices {
+    display: flex !important;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-bottom: 1px solid var(--ui-border);
+
+    h2 {
+        display: none !important;
+    }
+
+    li.followup i { color: #52525b; }
+    li.task i { color: #b45309; }
+    li.document i { color: #047047; }
+    li.validation i,
+    li.approval i { color: #48751c; }
+    li.solution i { color: #1d4ed8; }
+}
+
+ul.timeline_choices li[class] {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 8px;
+    min-width: 0 !important;
+    margin: 0 0 -1px !important;
+    padding: calc(var(--ui-sp) * 0.6) calc(var(--ui-sp) * 0.85) !important;
+    font-size: 14px !important;
+    font-weight: 600;
+    color: var(--ui-muted) !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-bottom: 2px solid transparent !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    filter: none !important;
+
+    i {
+        margin: 0 !important;
+        font-size: 13px !important;
+    }
+
+    &:hover {
+        color: var(--ui-text) !important;
+        background: var(--ui-hover) !important;
+    }
+
+    &.active {
+        color: var(--ui-text) !important;
+        border-bottom-color: var(--ui-accent) !important;
+    }
+}
+
+// The activity tab shares the surface and spacing of item forms.
+.timeline_box {
+    --timeline-gap: calc(var(--ui-sp) * .85);
+    margin: 0;
+    padding: 0 var(--ui-sp) var(--ui-sp);
+    color: var(--ui-text);
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    box-shadow: var(--ui-shadow);
+
+    .timeline_form {
+        padding: 0;
+    }
+
+    .timeline_stats,
+    .timeline_stats h3,
+    .timeline-heading,
+    .filter_timeline,
+    .filter_timeline ul {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 12px;
+        margin: 0;
+        padding: 0;
+        opacity: 1;
+    }
+
+    .timeline_stats:not(:empty) {
+        padding: calc(var(--ui-sp) * .65) 0;
+        border-bottom: 1px solid var(--ui-border-soft);
+    }
+
+    .timeline_stats h3,
+    .timeline_history .filter_timeline h3 {
+        margin: 0;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--ui-muted);
+    }
+
+    .timeline-heading {
+        justify-content: space-between;
+        padding-top: var(--timeline-gap);
+
+        h2 {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 700;
+        }
+    }
+
+    .timeline_history {
+        border: 0;
+        font-size: 13px;
+
+        .filter_timeline {
+            float: none;
+            margin: 0;
+            opacity: 1;
+
+            ul {
+                display: flex;
+                gap: 3px;
+                list-style: none;
+            }
+
+            a {
+                display: grid;
+                place-items: center;
+                opacity: 1;
+                width: var(--ui-h-sm);
+                height: var(--ui-h-sm);
+                padding: 0;
+                font-size: 14px;
+                color: var(--ui-label);
+                border-radius: var(--ui-radius-sm);
+
+                &:hover { background: var(--ui-hover); }
+
+                &.h_active {
+                    color: var(--ui-accent-text) !important;
+                    background: var(--ui-accent);
+                }
+            }
+        }
+
+        .h_item {
+            --marker-size: 28px;
+            --rail-width: calc(var(--marker-size) + 12px);
+            position: relative;
+            display: flex;
+            flex-flow: column nowrap;
+            gap: 6px;
+            margin: var(--timeline-gap) 0 0 var(--rail-width);
+            padding: var(--timeline-gap);
+            background: var(--ui-surface);
+            border: 1px solid var(--ui-border);
+            border-radius: var(--ui-radius);
+
+            &.h_hidden { display: none; }
+
+            // Stop the line at the last visible activity, including filtered views.
+            &:has(~ .h_item:not(.h_hidden))::after {
+                content: "";
+                position: absolute;
+                left: calc(var(--marker-size) / 2 - var(--rail-width) - 1px);
+                top: calc(var(--marker-size) - 1px);
+                bottom: calc(-1 * var(--timeline-gap) - 1px);
+                width: 1px;
+                background: var(--ui-border);
+            }
+
+            &:has(> .timeline_active, > :target, > .edited) {
+                border-color: var(--ui-accent);
+            }
+        }
+
+        .activity-marker {
+            position: absolute;
+            top: -1px;
+            left: calc(-1 * var(--rail-width) - 1px);
+            display: grid;
+            place-items: center;
+            width: var(--marker-size);
+            height: var(--marker-size);
+            color: var(--ui-label);
+            background: var(--ui-surface);
+            border: 1px solid var(--ui-border);
+            border-radius: var(--ui-radius-sm);
+            box-shadow: var(--ui-shadow);
+
+            &.fa-check-square {
+                color: #92400e;
+                background: var(--ui-tl-task-bg);
+                border-color: var(--ui-tl-task-border);
+            }
+
+            &.fa-check {
+                color: #1d4ed8;
+                background: var(--ui-tl-sol-bg);
+                border-color: var(--ui-tl-sol-border);
+            }
+
+            &.fa-paperclip { color: #047047; }
+            &.fa-thumbs-up { color: #48751c; }
+        }
+
+        .h_info {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 4px 10px;
+            width: auto;
+            max-width: none;
+            margin: 0;
+            font-size: 13px;
+        }
+
+        .h_user {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+            font-weight: 600;
+            overflow-wrap: anywhere;
+
+            .h_user_name {
+                margin: 0;
+                width: auto;
+            }
+
+            .tooltip_picture_border {
+                flex: none;
+                width: 22px;
+                height: 22px;
+                padding: 0;
+                margin: 0;
+                border: 1px solid var(--ui-border);
+            }
+
+            .user_picture {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+            }
+        }
+
+        .h_item .h_date {
+            order: 2;
+            padding: 0;
+            margin: 0;
+            font-size: 12px;
+            color: var(--ui-muted);
+
+            &::before {
+                content: "•";
+                margin-right: 8px;
+                color: var(--ui-muted);
+            }
+        }
+
+        .activity-type {
+            color: var(--ui-muted);
+            font-size: 12px;
+        }
+
+        .h_item .h_content {
+            width: 100%;
+            min-width: 0;
+            min-height: 0;
+            padding: 0;
+            margin: 0;
+            background: transparent;
+            color: var(--ui-text);
+            border: 0;
+            overflow-wrap: anywhere;
+
+            &::before, &::after { display: none; }
+
+            .displayed_content, .edit_item_content { min-width: 0; width: 100%; }
+            .displayed_content { display: flow-root; }
+            .h_controls { float: right; margin-left: 8px; }
+            .edit_item_content { border: 0; }
+            .item_title, .title { font-size: 14px; font-weight: 700; }
+            .rich_text_container > :last-child { margin-bottom: 0; }
+            .item_content:has(> .state) { display: flex; gap: 6px; }
+            .item_content > .state {
+                flex: none;
+                margin: 0;
+                background: none;
+                font: 900 16px/20px "Font Awesome 5 Free";
+                text-align: center;
+                color: var(--ui-muted);
+
+                &.state_0::before { content: "\f05a"; }
+                &.state_1::before { content: "\f0c8"; font-weight: 400; }
+                &.state_2::before { content: "\f14a"; color: #047047; }
+                &.state_3::before { content: "\f057"; color: #b42318; }
+            }
+            .rich_text_container { min-width: 0; }
+
+            .h_controls .control_item {
+                color: var(--ui-muted);
+                font-size: 15px;
+                opacity: 1;
+
+                &:hover { color: var(--ui-accent); }
+            }
+
+            .b_right {
+                padding: 0;
+                font-size: 12px;
+                font-style: normal;
+                color: var(--ui-muted);
+                text-align: left;
+                background: transparent;
+            }
+
+            &:not(.ITILContent) .b_right:not(:empty) {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 4px 14px;
+                padding-top: 8px;
+                margin-top: 10px;
+                border-top: 1px solid rgba(24, 24, 27, .12);
+
+                .actiontime, .planification {
+                    background: none;
+                    padding: 0;
+                    margin: 0;
+                }
+
+                .actiontime::before, .planification::before {
+                    font: 900 12px "Font Awesome 5 Free";
+                    content: "\f2f2";
+                    margin-right: 5px;
+                }
+
+                .planification::before { content: "\f073"; }
+                .users_id_editor, form { width: 100%; }
+            }
+
+            &.ITILContent .b_right { margin-bottom: 6px; }
+        }
+
+        .h_item:has(> .accepted, > .ITILValidation.status_3) { border-color: #75d6ab; }
+        .h_item:has(> .refused, > .ITILValidation.status_4) { border-color: #fda29b; }
+
+        span.buttons { opacity: 1; }
+    }
+
+    @media (max-width: 768px) {
+        .timeline_history .h_item {
+            --marker-size: 24px;
+            --rail-width: 32px;
+            padding: 9px;
+        }
+    }
+}

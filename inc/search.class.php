@@ -32,6 +32,7 @@
  */
 
 use Glpi\Toolbox\URL;
+use itsmng\TableCell;
 
 if (!defined('GLPI_ROOT')) {
     die("Sorry. You can't access this file directly");
@@ -2525,6 +2526,9 @@ JAVASCRIPT;
         }
 
         if ($p['mainform']) {
+            // Keep list state independent of the number and order of search rules.
+            echo Html::hidden('is_deleted', ['id' => 'is_deleted', 'value' => (int) $p['is_deleted']]);
+            echo Html::hidden('as_map', ['id' => 'as_map', 'value' => (int) $p['as_map']]);
             // For dropdown
             echo Html::hidden('itemtype', ['value' => $itemtype]);
             // Reset to start when submit new search
@@ -2641,8 +2645,6 @@ JAVASCRIPT;
         $field_id = Html::cleanId("dropdown_criteria{$prefix}_{$num}_field_{$randrow}");
 
         renderTwigTemplate('search/searchCriteria.twig', [
-           'is_deleted' => $p['is_deleted'],
-           'as_map' => $p['as_map'],
            'rowid' => $rowid,
            'addclass' => $addclass,
            'spanid' => $spanid,
@@ -2821,8 +2823,6 @@ JAVASCRIPT;
         $field_id = Html::cleanId("dropdown_criteria{$prefix}_{$num}_field_{$randrow}");
 
         renderTwigTemplate('search/searchCriteria.twig', [
-           'is_deleted' => $p['is_deleted'],
-           'as_map' => $p['as_map'],
            'rowid' => $rowid,
            'spanid' => $spanid,
            'noLib' => true,
@@ -6041,6 +6041,9 @@ JAVASCRIPT;
                         $count_display = 0;
                         $added         = [];
 
+                        $showInitials = self::$output_type == self::HTML_OUTPUT
+                            && in_array($itemtype, ['Ticket', 'Problem', 'Change'], true)
+                            && in_array($orig_id, [4, 5]);
                         $showuserlink = 0;
                         if (Session::haveRight('user', READ)) {
                             $showuserlink = 1;
@@ -6069,11 +6072,13 @@ JAVASCRIPT;
                                                                                'display' => false]
                                             );
                                         }
-                                        $out .= sprintf(__('%1$s %2$s'), $userdata['name'], $tooltip);
+                                        $name = $showInitials ? TableCell::actor($userdata['name']) : $userdata['name'];
+                                        $out .= sprintf(__('%1$s %2$s'), $name, $tooltip);
                                         $count_display++;
                                     }
                                 } else {
-                                    $out .= getUserName($data[$ID][$k]['name'], $showuserlink);
+                                    $name = getUserName($data[$ID][$k]['name'], $showuserlink);
+                                    $out .= $showInitials ? TableCell::actor($name) : $name;
                                     $count_display++;
                                 }
 
@@ -6488,6 +6493,15 @@ JAVASCRIPT;
                             $color = $_SESSION['glpiduedatewarning_color'];
                         }
 
+                        if (self::$output_type == self::HTML_OUTPUT) {
+                            return TableCell::deadlineProgress(
+                                $out,
+                                $percentage,
+                                $totaltime - $currenttime,
+                                $color,
+                                $data[$ID][0]['name'] < $_SESSION['glpi_currenttime']
+                            );
+                        }
                         if (!isset($so['datatype'])) {
                             $so['datatype'] = 'progressbar';
                         }
@@ -6498,6 +6512,8 @@ JAVASCRIPT;
                            'percent_text' => $percentage_text,
                            'color'        => $color
                         ];
+                    } elseif (self::$output_type == self::HTML_OUTPUT) {
+                        $showDeadline = true;
                     }
                     break;
 
@@ -6535,35 +6551,34 @@ JAVASCRIPT;
                     return $tmp->getDescription($data[$ID][0]['name']);
 
                 case 'glpi_changes.status':
-                    $status = Change::getStatus($data[$ID][0]['name']);
-                    return "<span class='no-wrap'>" .
-                           Change::getStatusIcon($data[$ID][0]['name']) . "&nbsp;$status" .
-                           "</span>";
-
                 case 'glpi_problems.status':
-                    $status = Problem::getStatus($data[$ID][0]['name']);
-                    return "<span class='no-wrap'>" .
-                           Problem::getStatusIcon($data[$ID][0]['name']) . "&nbsp;$status" .
-                           "</span>";
-
                 case 'glpi_tickets.status':
-                    $status = Ticket::getStatus($data[$ID][0]['name']);
-                    return "<span class='no-wrap'>" .
-                           Ticket::getStatusIcon($data[$ID][0]['name']) . "&nbsp;$status" .
-                           "</span>";
+                    $statusType = [
+                        'glpi_changes' => Change::class,
+                        'glpi_problems' => Problem::class,
+                        'glpi_tickets' => Ticket::class,
+                    ][$table];
+                    $status = $data[$ID][0]['name'];
+                    $label = $statusType::getStatus($status);
+                    if (self::$output_type != self::HTML_OUTPUT) {
+                        return $label;
+                    }
+                    return "<span class='itil-status-label'>" . $statusType::getStatusIcon($status)
+                        . htmlspecialchars((string) $label, ENT_QUOTES, 'UTF-8', false) . "</span>";
 
                 case 'glpi_projectstates.name':
-                    $out = '';
                     $name = $data[$ID][0]['name'];
                     if (isset($data[$ID][0]['trans'])) {
                         $name = $data[$ID][0]['trans'];
                     }
-                    if ($itemtype == 'ProjectState') {
-                        $out =   "<a href='" . ProjectState::getFormURLWithID($data[$ID][0]["id"]) . "'>" . $name . "</a></div>";
-                    } else {
-                        $out = $name;
+                    if (self::$output_type != self::HTML_OUTPUT) {
+                        return $name;
                     }
-                    return $out;
+                    $state = TableCell::projectState($name, $data[$ID][0]['color'] ?? null);
+                    if ($itemtype == 'ProjectState') {
+                        return Html::link($state, ProjectState::getFormURLWithID($data[$ID][0]['id']));
+                    }
+                    return $state;
 
                 case 'glpi_items_tickets.items_id':
                 case 'glpi_items_problems.items_id':
@@ -6655,17 +6670,20 @@ JAVASCRIPT;
                     }
 
                     // no break
+                case 'glpi_tickets.global_validation':
+                case 'glpi_changes.global_validation':
+                case 'glpi_changevalidations.status':
                 case 'glpi_ticketvalidations.status':
-                    $out   = '';
+                    $statuses = [];
                     for ($k = 0; $k < $data[$ID]['count']; $k++) {
-                        if ($data[$ID][$k]['name']) {
-                            $status  = TicketValidation::getStatus($data[$ID][$k]['name']);
-                            $bgcolor = TicketValidation::getStatusColor($data[$ID][$k]['name']);
-                            $out    .= (empty($out) ? '' : self::LBBR) .
-                                        "<div style=\"background-color:" . $bgcolor . ";\">" . $status . '</div>';
+                        $status = $data[$ID][$k]['name'];
+                        if ($status) {
+                            $statuses[] = self::$output_type == self::HTML_OUTPUT
+                                ? TableCell::approval($status)
+                                : CommonITILValidation::getStatus($status);
                         }
                     }
-                    return $out;
+                    return implode(self::LBBR, $statuses);
 
                 case 'glpi_ticketsatisfactions.satisfaction':
                     if (self::$output_type == self::HTML_OUTPUT) {
@@ -6741,12 +6759,10 @@ JAVASCRIPT;
                 case "glpi_problems.priority":
                 case "glpi_changes.priority":
                 case "glpi_projects.priority":
-                    $index = $data[$ID][0]['name'];
-                    $color = $_SESSION["glpipriority_$index"];
-                    $name  = CommonITILObject::getPriorityName($index);
-                    return "<div class='priority_block' style='border-color: $color'>
-                        <span style='background: $color'></span>&nbsp;$name
-                       </div>";
+                    $priority = $data[$ID][0]['name'];
+                    return self::$output_type == self::HTML_OUTPUT
+                        ? CommonITILObject::getPriorityLabel($priority)
+                        : CommonITILObject::getPriorityName($priority);
             }
         }
 
@@ -6885,7 +6901,15 @@ JAVASCRIPT;
                         ) {
                             $out .= (empty($out) ? '' : self::LBBR) . $so['emptylabel'];
                         } else {
-                            $out .= (empty($out) ? '' : self::LBBR) . Html::convDate($data[$ID][$k]['name']);
+                            $entry = $data[$ID][$k];
+                            $date = Html::convDate($entry['name']);
+                            if (!empty($showDeadline) && $date) {
+                                $late = $entry['name'] < $_SESSION['glpi_currenttime']
+                                    && !in_array($entry['status'], [CommonITILObject::WAITING, CommonITILObject::SOLVED, CommonITILObject::CLOSED])
+                                    && empty($entry['takeintoaccount_delay_stat']);
+                                $date = TableCell::deadline($date, $late);
+                            }
+                            $out .= (empty($out) ? '' : self::LBBR) . $date;
                         }
                     }
                     return $out;
@@ -7005,7 +7029,10 @@ JAVASCRIPT;
                                 $out .= self::LBBR;
                             }
                             $count_display++;
-                            $out .= Dropdown::getYesNo($data[$ID][$k]['name']);
+                            $value = $data[$ID][$k]['name'];
+                            $out .= self::$output_type == self::HTML_OUTPUT
+                                ? TableCell::boolean($value)
+                                : Dropdown::getYesNo($value);
                         }
                     }
                     return $out;
@@ -7076,6 +7103,10 @@ JAVASCRIPT;
                     }
                 }
                 if (!empty($specific)) {
+                    if (self::$output_type == self::HTML_OUTPUT && $item instanceof CommonITILObject
+                        && in_array($field, ['urgency', 'impact'], true)) {
+                        $specific = TableCell::severity($tmpdata[$field], $specific);
+                    }
                     $out .= $specific;
                 } else {
                     if (

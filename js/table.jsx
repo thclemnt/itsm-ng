@@ -798,59 +798,18 @@ import { batch, signal } from '@preact/signals';
             }
         };
 
-        const renderPageSizeDropdown = () => {
-            const currentPageSize = table.getState().pagination.pageSize;
-            const pageSizeOptions = [15, 25, 50, 100, 1000, 10000];
-
-            return (
-                <div class="page-list">
-                    <div class="dropdown dropup">
-                        <button
-                            class="btn btn-secondary dropdown-toggle"
-                            type="button"
-                            aria-label={labels.pageSize}
-                            data-bs-toggle="dropdown"
-                        >
-                            {currentPageSize}
-                        </button>
-                        <div class="dropdown-menu">
-                            {pageSizeOptions.map(size => (
-                                <a
-                                    class="dropdown-item"
-                                    onClick={() => table.setPageSize(size)}
-                                >
-                                    {size}
-                                </a>
-                            ))}
-                        </div>
-                    </div>
-                </div>
-            );
-        };
-
-        const renderPageSizeSelector = () => {
-            const currentPageSize = table.getState().pagination.pageSize;
-            const totalRows = url ? serverTotalSignal.value : table.getFilteredRowModel().rows.length;
-
-            return (
-                <div class="fixed-table-pagination">
-                    <div class="float-left pagination-detail">
-                        <span class="pagination-info">
-                            {formatLabel(labels.showing, Math.min(totalRows, currentPageSize), totalRows)}
-                        </span>
-                        {renderPageSizeDropdown()}
-                    </div>
-                </div>
-            );
-        };
-
         const renderPagination = () => {
             const totalPages = table.getPageCount();
-            const currentPage = table.getState().pagination.pageIndex + 1;
-            const currentPageSize = table.getState().pagination.pageSize;
+            const { pageIndex, pageSize } = table.getState().pagination;
+            const currentPage = pageIndex + 1;
             const totalRows = url ? serverTotalSignal.value : table.getFilteredRowModel().rows.length;
-            const startRow = table.getState().pagination.pageIndex * currentPageSize + 1;
-            const endRow = Math.min((table.getState().pagination.pageIndex + 1) * currentPageSize, totalRows);
+            const startRow = pageIndex * pageSize + 1;
+            const endRow = Math.min(currentPage * pageSize, totalRows);
+            const pageSizes = [15, 25, 50, 100, 1000, 10000];
+            if (!pageSizes.includes(pageSize)) {
+                pageSizes.push(pageSize);
+                pageSizes.sort((a, b) => a - b);
+            }
 
             const maxVisibleItems = 7;
             const pages = [];
@@ -883,49 +842,43 @@ import { batch, signal } from '@preact/signals';
             }
 
             return (
-                <div class="fixed-table-pagination">
-                    <div class="float-left pagination-detail">
-                        <span class="pagination-info">
-                            {formatLabel(labels.showingRange, startRow, endRow, totalRows)}
+                <div class="fixed-table-pagination itsm-pagination">
+                    <div class="pagination-detail">
+                        <span class="pagination-info" aria-live="polite">
+                            {totalPages > 1
+                                ? formatLabel(labels.showingRange, startRow, endRow, totalRows)
+                                : formatLabel(labels.showing, Math.min(totalRows, pageSize), totalRows)}
                         </span>
-                        {renderPageSizeDropdown()}
+                        <select
+                            class="page-list"
+                            aria-label={labels.pageSize}
+                            value={pageSize}
+                            onChange={event => table.setPageSize(Number(event.currentTarget.value))}
+                        >
+                            {pageSizes.map(size => <option key={size} value={size}>{size}</option>)}
+                        </select>
                     </div>
-                    <div class="float-right pagination">
-                        <ul class="pagination" aria-label={labels.pages}>
-                            <li
-                                class={'page-item page-pre ' + (!table.getCanPreviousPage() ? 'disabled' : '')}
-                                onClick={table.getCanPreviousPage() ? () => table.previousPage() : null}
-                                style="user-select: none; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none;"
-                            >
-                                <a class="page-link" aria-label={labels.previousPage} style="user-select: none; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none;">‹</a>
-                            </li>
-                            {pages.map(page => {
-                                if (page === '...') {
-                                    return (
-                                        <li class="page-item page-last-separator disabled" style="user-select: none; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none;">
-                                            <a class="page-link" style="user-select: none; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none;">...</a>
-                                        </li>
-                                    );
-                                }
-                                return (
-                                    <li
-                                        class={'page-item ' + (page === currentPage ? 'active' : '')}
-                                        onClick={() => table.setPageIndex(page - 1)}
-                                        style="user-select: none; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none;"
-                                    >
-                                        <a class="page-link" aria-label={formatLabel(labels.page, page)} style="user-select: none; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none;">{page}</a>
-                                    </li>
-                                );
-                            })}
-                            <li
-                                class={'page-item page-next ' + (!table.getCanNextPage() ? 'disabled' : '')}
-                                onClick={table.getCanNextPage() ? () => table.nextPage() : null}
-                                style="user-select: none; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none;"
-                            >
-                                <a class="page-link" aria-label={labels.nextPage} style="user-select: none; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none;">›</a>
-                            </li>
-                        </ul>
-                    </div>
+                    {totalPages > 1 && (
+                        <nav class="page-controls" aria-label={labels.pages}>
+                            <button type="button" aria-label={labels.previousPage} disabled={!table.getCanPreviousPage()}
+                                onClick={() => table.previousPage()}>
+                                <i class="fas fa-chevron-left" aria-hidden="true"></i>
+                            </button>
+                            {pages.map(page => page === '...' ? (
+                                <span aria-hidden="true">…</span>
+                            ) : (
+                                <button key={page} type="button" aria-label={formatLabel(labels.page, page)}
+                                    aria-current={page === currentPage ? 'page' : undefined}
+                                    onClick={() => table.setPageIndex(page - 1)}>
+                                    {page}
+                                </button>
+                            ))}
+                            <button type="button" aria-label={labels.nextPage} disabled={!table.getCanNextPage()}
+                                onClick={() => table.nextPage()}>
+                                <i class="fas fa-chevron-right" aria-hidden="true"></i>
+                            </button>
+                        </nav>
+                    )}
                 </div>
             );
         };
@@ -978,11 +931,13 @@ import { batch, signal } from '@preact/signals';
                         {canTrash && (
                             <button
                                 type="button"
-                                class={'btn btn-secondary' + (isTrash ? ' active btn-danger' : '')}
+                                class={isTrash ? 'btn btn-danger active' : 'btn btn-secondary'}
+                                aria-label={__('Show the trashbin')}
+                                aria-pressed={isTrash}
                                 onClick={toggleTrash}
-                                title={isTrash ? 'Show normal items' : 'Show trash content'}
+                                title={isTrash ? __('Show normal items') : __('Show the trashbin')}
                             >
-                                <i class="fas fa-trash-alt"></i>
+                                <i class="fas fa-trash-alt" aria-hidden="true"></i>
                             </button>
                         )}
                         {config.toolbar.columns && (
@@ -1178,16 +1133,13 @@ import { batch, signal } from '@preact/signals';
             });
 
             const totalRows = url ? serverTotal : data.length;
-            const shouldPaginate = url
-                ? (serverTotal !== null && serverTotal > table.getState().pagination.pageSize)
-                : (data.length > table.getState().pagination.pageSize);
             const showPageSizeSelector = totalRows !== null && totalRows > 0;
 
             return (
                 <div>
                     {toolbarEnabled && renderToolbar()}
                     {renderTableElement()}
-                    {shouldPaginate ? renderPagination() : (showPageSizeSelector && renderPageSizeSelector())}
+                    {showPageSizeSelector && renderPagination()}
                 </div>
             );
         };

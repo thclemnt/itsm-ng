@@ -32,6 +32,7 @@
  */
 
 use itsmng\Timezone;
+use itsmng\TableCell;
 
 if (!defined('GLPI_ROOT')) {
     die("Sorry. You can't access this file directly");
@@ -1165,14 +1166,9 @@ class Problem extends CommonITILObject
         $problem   = new self();
         $rand      = mt_rand();
         if ($problem->getFromDBwithData($ID, 0)) {
-            $bgcolor = $_SESSION["glpipriority_" . $problem->fields["priority"]];
-            $name    = sprintf(__('%1$s: %2$s'), __('ID'), $problem->fields["id"]);
+            $name = TableCell::identifier($problem->fields['id'], $problem->fields['priority']);
             echo "<tr class='tab_bg_2'>";
-            echo "<td>
-            <div class='priority_block' style='border-color: $bgcolor'>
-               <span style='background: $bgcolor'></span>&nbsp;$name
-            </div>
-         </td>";
+            echo "<td>$name</td>";
             echo "<td class='center'>";
 
             if (
@@ -1182,7 +1178,7 @@ class Problem extends CommonITILObject
                 foreach ($problem->users[CommonITILActor::REQUESTER] as $d) {
                     if ($d["users_id"] > 0) {
                         $userdata = getUserName($d["users_id"], 2);
-                        $name     = "<span class='b'>" . $userdata['name'] . "</span>";
+                        $name = TableCell::actor($userdata['name']);
                         if ($viewusers) {
                             $name = sprintf(
                                 __('%1$s %2$s'),

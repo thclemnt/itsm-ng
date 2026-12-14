@@ -37,6 +37,7 @@ if (!defined('GLPI_ROOT')) {
 
 use Glpi\CalDAV\Contracts\CalDAVCompatibleItemInterface;
 use Glpi\CalDAV\Traits\VobjectConverterTrait;
+use itsmng\TableCell;
 use itsmng\Timezone;
 use Sabre\VObject\Component\VCalendar;
 use Sabre\VObject\Property\FlatText;
@@ -966,7 +967,8 @@ class ProjectTask extends CommonDBChild implements CalDAVCompatibleItemInterface
            'table'              => 'glpi_projectstates',
            'field'              => 'name',
            'name'               => _x('item', 'State'),
-           'datatype'           => 'dropdown'
+           'datatype'           => 'dropdown',
+           'additionalfields'   => ['color']
         ];
 
         $tab[] = [
@@ -1290,10 +1292,7 @@ class ProjectTask extends CommonDBChild implements CalDAVCompatibleItemInterface
                 $father = '<a href="' . htmlspecialchars(self::getFormURLWithID($data['projecttasks_id']), ENT_QUOTES, 'UTF-8') . '">'
                     . htmlspecialchars($data['fname'] ?: '(' . $data['projecttasks_id'] . ')', ENT_QUOTES, 'UTF-8', false) . '</a>';
             }
-            $status = htmlspecialchars($data['transname3'] ?? $data['sname'] ?? '', ENT_QUOTES, 'UTF-8', false);
-            if (preg_match('/^#[0-9a-f]{3,8}$/i', $data['color'] ?? '')) {
-                $status = '<span class="px-2 rounded" style="background-color:' . $data['color'] . '">' . $status . '</span>';
-            }
+            $status = TableCell::projectState($data['transname3'] ?? $data['sname'], $data['color']);
             $values[] = [$name, htmlspecialchars($data['transname2'] ?? $data['tname'] ?? '', ENT_QUOTES, 'UTF-8', false),
                 $status, Dropdown::getValueWithUnit($data['percent_done'], '%'),
                 Html::convDateTime($data['plan_start_date']), Html::convDateTime($data['plan_end_date']),

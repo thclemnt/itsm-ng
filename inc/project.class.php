@@ -31,6 +31,8 @@
  * ---------------------------------------------------------------------
  */
 
+use itsmng\TableCell;
+
 if (!defined('GLPI_ROOT')) {
     die("Sorry. You can't access this file directly");
 }
@@ -1255,10 +1257,10 @@ class Project extends CommonDBTM implements ExtraVisibilityCriteria
             }
             echo Search::showItem(
                 $p['output_type'],
-                $first_col,
+                $p['output_type'] == Search::HTML_OUTPUT ? TableCell::projectState($first_col, $color) : $first_col,
                 $item_num,
                 $p['row_num'],
-                "$align bgcolor='$color'"
+                $align
             );
 
             // Second column
@@ -1474,13 +1476,20 @@ class Project extends CommonDBTM implements ExtraVisibilityCriteria
         $fields = array_merge($fields, [__('Priority'), __('Manager'), __('Manager group'), __('Name')]);
         $values = [];
         Session::initNavigateListItems(__CLASS__, sprintf(__('%1$s = %2$s'), self::getTypeName(1), $this->getName()));
-        foreach ($DB->request(['FROM' => self::getTable(), 'WHERE' => [
-            $this->getForeignKeyField() => $ID, 'is_deleted' => 0], 'ORDER' => ['name', 'id']]) as $data) {
+        foreach ($DB->request([
+            'SELECT' => ['glpi_projects.*', 'glpi_projectstates.color AS state_color'],
+            'FROM' => self::getTable(),
+            'LEFT JOIN' => ['glpi_projectstates' => [
+                'ON' => ['glpi_projects' => 'projectstates_id', 'glpi_projectstates' => 'id']
+            ]],
+            'WHERE' => ['glpi_projects.' . $this->getForeignKeyField() => $ID, 'glpi_projects.is_deleted' => 0],
+            'ORDER' => ['glpi_projects.name', 'glpi_projects.id'],
+        ]) as $data) {
             $child = new self();
             if (!$child->getFromDB($data['id']) || !$child->can($data['id'], READ)) {
                 continue;
             }
-            $row = [$data['id'], htmlspecialchars(Dropdown::getDropdownName('glpi_projectstates', $data['projectstates_id']), ENT_QUOTES, 'UTF-8', false),
+            $row = [$data['id'], TableCell::projectState(Dropdown::getDropdownName('glpi_projectstates', $data['projectstates_id']), $data['state_color']),
                 sprintf(__('Opened on %s'), Html::convDateTime($data['date'])), Html::convDateTime($data['date_mod'])];
             if (count($_SESSION['glpiactiveentities']) > 1) {
                 $row[] = htmlspecialchars(Dropdown::getDropdownName('glpi_entities', $data['entities_id']), ENT_QUOTES, 'UTF-8', false);

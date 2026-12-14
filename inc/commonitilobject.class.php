@@ -31,6 +31,8 @@
  * ---------------------------------------------------------------------
  */
 
+use itsmng\TableCell;
+
 if (!defined('GLPI_ROOT')) {
     die("Sorry. You can't access this file directly");
 }
@@ -2873,6 +2875,24 @@ abstract class CommonITILObject extends CommonDBTM
                 // Return $value if not define
                 return $value;
         }
+    }
+
+
+    /** Render the priority in an ITIL table cell. */
+    public static function getPriorityLabel($priority): string
+    {
+        $label = htmlspecialchars((string) static::getPriorityName($priority), ENT_QUOTES, 'UTF-8', false);
+        $level = (int) $priority;
+        if ($level < 1 || $level > 6) {
+            return $label;
+        }
+
+        $color = $_SESSION["glpipriority_$level"] ?? '';
+        $style = preg_match('/^#[0-9a-f]{6}$/iD', $color) ? " style='--priority-color: $color'" : '';
+        return "<span class='itil-priority-label'$style>"
+            . "<span class='priority-meter' aria-hidden='true'>"
+            . str_repeat("<i class='filled'></i>", $level) . str_repeat('<i></i>', 6 - $level)
+            . "</span>$label</span>";
     }
 
 
@@ -7572,7 +7592,6 @@ abstract class CommonITILObject extends CommonDBTM
 
         if ($item->getFromDB($id)) {
             $item_num = 1;
-            $bgcolor  = $_SESSION["glpipriority_" . $item->fields["priority"]];
 
             if (!$p['return_values']) {
                 echo Search::showNewLine($p['output_type'], $p['row_num'] % 2, $item->isDeleted());
@@ -7591,7 +7610,8 @@ abstract class CommonITILObject extends CommonDBTM
             // First column
             $first_col = sprintf(__('%1$s: %2$s'), __('ID'), $item->fields["id"]);
             if ($p['output_type'] == Search::HTML_OUTPUT) {
-                $first_col .= "&nbsp;" . static::getStatusIcon($item->fields["status"]);
+                $first_col = TableCell::identifier($item->fields['id'], $item->fields['priority'])
+                    . "&nbsp;" . static::getStatusIcon($item->fields["status"]);
             } else {
                 $first_col = sprintf(
                     __('%1$s - %2$s'),
@@ -7657,11 +7677,12 @@ abstract class CommonITILObject extends CommonDBTM
             // Third Column
             echo $renderItem(
                 $p['output_type'],
-                "<span class='b'>" . static::getPriorityName($item->fields["priority"]) .
-                                    "</span>",
+                $p['output_type'] == Search::HTML_OUTPUT
+                    ? static::getPriorityLabel($item->fields['priority'])
+                    : static::getPriorityName($item->fields['priority']),
                 $item_num,
                 $p['row_num'],
-                "$align bgcolor='$bgcolor'"
+                $align
             );
 
             // Fourth Column
@@ -7671,7 +7692,7 @@ abstract class CommonITILObject extends CommonDBTM
                 $userdata    = getUserName($d["users_id"], 2);
                 $fourth_col .= sprintf(
                     __('%1$s %2$s'),
-                    "<span class='b'>" . $userdata['name'] . "</span>",
+                    $p['output_type'] == Search::HTML_OUTPUT ? TableCell::actor($userdata['name']) : $userdata['name'],
                     Html::showToolTip(
                         $userdata["comment"],
                         ['link'    => $userdata["link"],
@@ -7702,7 +7723,7 @@ abstract class CommonITILObject extends CommonDBTM
                     $userdata   = getUserName($d["users_id"], 2);
                     $fifth_col .= sprintf(
                         __('%1$s %2$s'),
-                        "<span class='b'>" . $userdata['name'] . "</span>",
+                        $p['output_type'] == Search::HTML_OUTPUT ? TableCell::actor($userdata['name']) : $userdata['name'],
                         Html::showToolTip(
                             $userdata["comment"],
                             ['link'    => $userdata["link"],
@@ -8170,7 +8191,7 @@ abstract class CommonITILObject extends CommonDBTM
         }
 
         echo "<div class='filter_timeline'>";
-        echo "<h3 style='font-family: $font;'>" . __("Timeline filter") . " : </h3>";
+        echo "<h3 style='font-family: $font;'>" . __("Timeline filter") . "</h3>";
         echo "<ul>";
 
         $objType = static::getType();
@@ -8211,8 +8232,10 @@ abstract class CommonITILObject extends CommonDBTM
         if (Session::haveRight("accessibility", READ)) {
             $font = $user->fields["access_font"];
         }
-        echo "<h2 style='font-family: $font;'>" . __("Actions historical") . " : </h2>";
+        echo "<div class='timeline-heading'>";
+        echo "<h2 style='font-family: $font;'>" . __("Actions historical") . "</h2>";
         $this->filterTimeline();
+        echo "</div>";
     }
 
 
@@ -8462,7 +8485,6 @@ abstract class CommonITILObject extends CommonDBTM
         echo Html::scriptBlock("$('.timeline_choices').on('click', 'li:not(.shortcutpop)', function() {
             $(this).addClass('active').siblings().removeClass('active');
         });");
-        echo "<div class='clear'>&nbsp;</div>";
         //total_actiontime stat
         if (Session::getCurrentInterface() != 'helpdesk') {
             echo "<div class='timeline_stats'>";
@@ -8485,7 +8507,7 @@ abstract class CommonITILObject extends CommonDBTM
             }
             if ($total_actiontime > 0) {
                 echo "<h3 style='font-family: $font;'>";
-                $total   = Html::timestampToString($total_actiontime, false);
+                $total   = Html::formatShortDuration($total_actiontime);
                 $message = sprintf(
                     __('Total duration: %s'),
                     $total
@@ -8512,8 +8534,7 @@ abstract class CommonITILObject extends CommonDBTM
                             $string,
                             $percent_todotasks
                         );
-                        echo "&nbsp;";
-                        echo $message;
+                        echo "<span>$message</span>";
                     }
                 }
                 echo "</h3>";
@@ -8778,6 +8799,13 @@ abstract class CommonITILObject extends CommonDBTM
         }
 
         $timeline_index = 0;
+        $activityTypes = [
+            'Followup' => ['far fa-comment', _n('Followup', 'Followups', 1)],
+            'Task' => ['far fa-check-square', _n('Task', 'Tasks', 1)],
+            'Validation' => ['far fa-thumbs-up', _n('Approval', 'Approvals', 1)],
+            'Document_Item' => ['fas fa-paperclip', Document::getTypeName(1)],
+            'Solution' => ['fas fa-check', _n('Solution', 'Solutions', 1)],
+        ];
         foreach ($timeline as $item) {
             $options = [ 'parent' => $this,
                               'rand' => $rand
@@ -8831,9 +8859,11 @@ abstract class CommonITILObject extends CommonDBTM
 
             echo "<div style='font-family: $font;' class='h_item $user_position'>";
 
+            [$icon, $activity] = $activityTypes[$item['itiltype'] ?? $item['type']] ?? ['fas fa-history', ''];
+            echo "<i class='activity-marker $icon' aria-hidden='true'></i>";
             echo "<div class='h_info'>";
 
-            echo "<div class='h_date'><i class='far fa-clock' aria-hidden='true'></i>" . Html::convDateTime($date) . "</div>";
+            echo "<div class='h_date'>" . Html::convDateTime($date) . "</div>";
             if ($item_i['users_id'] !== false) {
                 echo "<div class='h_user'>";
                 if (isset($item_i['users_id']) && ($item_i['users_id'] != 0)) {
@@ -8878,6 +8908,9 @@ abstract class CommonITILObject extends CommonDBTM
                 echo "</div>"; // h_user
             }
 
+            if ($activity !== '') {
+                echo "<span class='activity-type'>$activity</span>";
+            }
             echo "</div>"; //h_info
 
             $domid = "viewitem{$item['type']}{$item_i['id']}";
@@ -8982,7 +9015,6 @@ abstract class CommonITILObject extends CommonDBTM
                 }
 
                 echo "<div class='item_content $long_text'>";
-                echo "<p>";
                 if (isset($item_i['state'])) {
                     $onClick = "onclick='change_task_state(" . $item_i['id'] . ", this)'";
                     if (!$item_i['can_edit']) {
@@ -8996,8 +9028,6 @@ abstract class CommonITILObject extends CommonDBTM
                            title='" . Planning::getState($item_i['state']) . "'>";
                     echo "</span>";
                 }
-                echo "</p>";
-
                 echo "<div class='rich_text_container'>";
                 $richtext = Html::setRichTextContent('', $content, '', true);
                 $richtext = Html::replaceImagesByGallery($richtext);
@@ -9026,7 +9056,7 @@ abstract class CommonITILObject extends CommonDBTM
 
             if (isset($item_i['actiontime']) && !empty($item_i['actiontime'])) {
                 echo "<span class='actiontime'>";
-                echo Html::timestampToString($item_i['actiontime'], false);
+                echo Html::formatShortDuration($item_i['actiontime']);
                 echo "</span>";
             }
             if (isset($item_i['begin'])) {
@@ -9229,8 +9259,9 @@ abstract class CommonITILObject extends CommonDBTM
         // recall content
         echo "<div style='font-family: $font;' class='h_item middle'>";
 
+        echo "<i class='activity-marker far fa-file-alt' aria-hidden='true'></i>";
         echo "<div class='h_info'>";
-        echo "<div class='h_date'><i class='far fa-clock' aria-hidden='true'></i>" . Html::convDateTime($this->fields['date']) . "</div>";
+        echo "<div class='h_date'>" . Html::convDateTime($this->fields['date']) . "</div>";
         echo "<div class='h_user'>";
 
         $user = new User();
@@ -9255,12 +9286,13 @@ abstract class CommonITILObject extends CommonDBTM
         echo "</div>";
 
         if ($display_requester) {
-            echo $user->getLink() . "&nbsp;";
+            echo "<span class='h_user_name'>" . $user->getLink() . "&nbsp;";
             $reqdata = getUserName($user->getID(), 2);
             echo Html::showToolTip(
                 $reqdata["comment"],
                 Session::getCurrentInterface() != 'helpdesk' ? ['link' => $reqdata['link']] : []
             );
+            echo "</span>";
         } else {
             echo _n('Requester', 'Requesters', count($requesters));
         }

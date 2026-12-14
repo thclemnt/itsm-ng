@@ -607,6 +607,23 @@ class Html
     }
 
 
+    /** Localized elapsed time in hours and minutes, omitting empty units. */
+    public static function formatShortDuration(int $seconds): string
+    {
+        $seconds = abs($seconds);
+        $hours = intdiv($seconds, HOUR_TIMESTAMP);
+        $minutes = intdiv($seconds % HOUR_TIMESTAMP, MINUTE_TIMESTAMP);
+        $duration = $seconds < MINUTE_TIMESTAMP ? self::timestampToString($seconds) : '';
+        if ($hours) {
+            $duration = sprintf(_n('%d hour', '%d hours', $hours), $hours);
+        }
+        if ($minutes) {
+            $duration = trim($duration . ' ' . sprintf(_n('%d minute', '%d minutes', $minutes), $minutes));
+        }
+        return $duration;
+    }
+
+
     /**
      * Format a timestamp into a normalized string (hh:mm:ss).
      *

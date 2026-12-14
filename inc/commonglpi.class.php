@@ -1147,6 +1147,13 @@ class CommonGLPI
             JS);
             }
 
+            $listLabel = $glpilisttitle ?: __('List');
+            echo Html::link(
+                "<i class='fas fa-list' aria-hidden='true'></i>",
+                $glpilisturl,
+                ['class' => 'btn btn-sm btn-secondary', 'title' => $listLabel, 'aria-label' => $listLabel]
+            );
+
             // position in the last search results
             if ($current !== false) {
                 echo "<div class='nav_pager'>";

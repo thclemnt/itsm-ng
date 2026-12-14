@@ -31,6 +31,8 @@
  * ---------------------------------------------------------------------
  */
 
+use itsmng\TableCell;
+
 if (!defined('GLPI_ROOT')) {
     die("Sorry. You can't access this file directly");
 }
@@ -943,8 +945,7 @@ abstract class CommonITILValidation extends CommonDBChild
         foreach ($iterator as $row) {
             $canedit = $this->canEdit($row['id']);
             Session::addToNavigateListItems($this->getType(), $row['id']);
-            $status = '<span class="d-block rounded px-2 py-1" style="background-color:'
-                . self::getStatusColor($row['status']) . '">' . self::getStatus($row['status']) . '</span>';
+            $status = TableCell::approval($row['status']);
             if ($canedit) {
                 $function = 'viewEditValidation' . $tID . $row['id'] . $rand;
                 echo '<script>function ' . $function . '() {';

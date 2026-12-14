@@ -75,6 +75,11 @@ class ProjectState extends CommonDropdown
     public function rawSearchOptions()
     {
         $tab = parent::rawSearchOptions();
+        foreach ($tab as $key => $option) {
+            if (($option['field'] ?? '') === 'name' && $option['table'] === $this->getTable()) {
+                $tab[$key]['additionalfields'][] = 'color';
+            }
+        }
 
         $tab[] = [
            'id'                 => '11',

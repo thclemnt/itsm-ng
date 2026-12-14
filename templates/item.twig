@@ -54,6 +54,7 @@
 </div>
 
 <script>
+const stackedTabs = window.matchMedia('(max-width: 768px)');
 let selectedTab = null;
 let mainTab = null;
 let toggleButtonUpdateFrameId = null;
@@ -121,8 +122,10 @@ function openCollapse() {
     const collapse = $('#' + selectedTab);
     const button = collapse.prev().find('button.side-preview-button');
     loadBody(selectedTab).then(() => {
-        collapse.show();
-    })
+        if (selectedTab === collapse.attr('id')) {
+            collapse.show();
+        }
+    });
     button.attr('aria-expanded', 'true');
     collapse.closest('li').addClass('side-open');
     updateSession('selected', selectedTab);
@@ -754,16 +757,24 @@ $(function() {
         }
     });
 
-    if (sessionValues.selected) {
-        selectedTab = sessionValues.selected;
-        openCollapse();
-    }
+    stackedTabs.addEventListener('change', (event) => {
+        if (event.matches) {
+            closeCollapse();
+        }
+    });
+
     if ('{{forcetab is defined ? forcetab : ''}}' !== '') {
         moveBodyToMainView($('#tab-{{forcetab|default('')|slug}}').prev().find('button.moveToMainButton'));
     } else if (sessionValues['main']) {
         moveBodyToMainView($('#' + sessionValues.main).prev().find('button.moveToMainButton'));
     } else {
         moveBodyToMainView($('button.moveToMainButton').first());
+    }
+
+    if (!stackedTabs.matches && sessionValues.selected && sessionValues.selected !== mainTab
+        && document.getElementById(sessionValues.selected)) {
+        selectedTab = sessionValues.selected;
+        openCollapse();
     }
 });
 
