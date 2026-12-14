@@ -2482,20 +2482,13 @@ body.login-page {
     margin-bottom: $spacer * 1.25;
 }
 
-// a label that wraps to two lines must not push its control below the rest of the row:
-// the field fills the row height and its control sits at the bottom
+// Let labels grow to align sibling controls, keeping required marks inline.
 .form-section-content .row>[class*="col-"]:has(> label.form-label) {
     display: flex;
     flex-direction: column;
 
     > label.form-label {
         flex: 1 1 auto;
-        display: flex;
-        flex-direction: column;
-
-        > div:last-of-type {
-            margin-top: auto !important;
-        }
     }
 }
 
